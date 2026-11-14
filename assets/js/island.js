@@ -257,6 +257,47 @@
   }
 
   /* ---------------------------------------------------------- 04 register: find your fit */
+  /* ---------------------------------------------------------- phones: the route as a stepper (one stop at a time, one screen) */
+  function initRoute() {
+    var tide = $('[data-tide]'); if (!tide) return;
+    var list = $('.tide-stops', tide), stops = $$('.tstop', tide); if (!list || !stops.length) return;
+    var n = stops.length, cur = 0;
+    var ARROW = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+    var pick = document.createElement('div');
+    pick.className = 'route-pick'; pick.setAttribute('role', 'tablist'); pick.setAttribute('aria-label', 'Stops on the route');
+    pick.style.setProperty('--rn', n - 1);
+    pick.innerHTML = '<span class="route-boat" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 24 H34 L29 32 H11 Z" fill="#fff"/><path d="M20 22 V4 L32 21 Z" fill="#ff6a4d"/><path d="M19 21 V8 L9 21 Z" fill="#fff6e3"/></svg></span>' +
+      stops.map(function (st, i) {
+        var t = $('.tmeta span', st), label = t ? t.textContent : 'Stop ' + (i + 1);
+        return '<button type="button" role="tab" data-ri="' + i + '" aria-label="' + label.replace(/"/g, '&quot;') + '">' + (i < 9 ? '0' : '') + (i + 1) + '</button>';
+      }).join('');
+    tide.insertBefore(pick, list);
+    var nav = document.createElement('div');
+    nav.className = 'route-nav';
+    nav.innerHTML = '<button type="button" class="round-btn" data-rp aria-label="Previous stop">' + ARROW('M15 6l-6 6 6 6') + '</button>' +
+      '<span class="route-count" data-rc aria-live="polite"></span>' +
+      '<button type="button" class="round-btn" data-rn aria-label="Next stop">' + ARROW('M9 6l6 6-6 6') + '</button>';
+    tide.appendChild(nav);
+    var btns = $$('button', pick), count = $('[data-rc]', nav);
+    function go(i) {
+      cur = (i + n) % n;
+      stops.forEach(function (st, k) { st.classList.toggle('cur', k === cur); });
+      btns.forEach(function (b, k) { b.classList.toggle('on', k === cur); b.classList.toggle('done', k < cur); b.setAttribute('aria-selected', k === cur ? 'true' : 'false'); });
+      pick.style.setProperty('--ri', cur);
+      count.textContent = 'Stop ' + (cur + 1) + ' of ' + n;
+    }
+    pick.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ri]'); if (b) go(+b.getAttribute('data-ri')); });
+    $('[data-rp]', nav).addEventListener('click', function () { go(cur - 1); });
+    $('[data-rn]', nav).addEventListener('click', function () { go(cur + 1); });
+    var sx = 0, sy = 0;
+    list.addEventListener('touchstart', function (e) { sx = e.changedTouches[0].clientX; sy = e.changedTouches[0].clientY; }, { passive: true });
+    list.addEventListener('touchend', function (e) {
+      var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) go(cur + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    go(0);
+  }
+
   function initFit() {
     var root = $('[data-fit]');
     if (!root) return;
@@ -1355,7 +1396,7 @@
   function init() {
     initNav(); initReveal(); initCounters(); initRipple(); initParallax();
     initStage(); initDots(); initWipe();
-    initTide(); initBottles(); initFit(); initSpotlight(); initDeck(); initDesk(); initWire(); initAI(); initLoans(); initHeroVideo(); initGovernor(); initAnchors(); initScrollUi(); initCanvases(); initForms(); initYear();
+    initTide(); initRoute(); initBottles(); initFit(); initSpotlight(); initDeck(); initDesk(); initWire(); initAI(); initLoans(); initHeroVideo(); initGovernor(); initAnchors(); initScrollUi(); initCanvases(); initForms(); initYear();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

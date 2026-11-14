@@ -544,6 +544,16 @@ mark.scribble::after { content: ""; position: absolute; left: -.06em; right: -.0
 .pb-6 .pb-ico { width: 18%; right: 3%; top: -20%; }
 .pb-1 .pb-tag, .pb-4 .pb-tag, .pb-5 .pb-tag { background: rgba(255, 255, 255, .18); color: #fff; }
 
+
+/* ------------------------------------------------------------ why: decoration placement (all sizes)
+   The big line icons sit low in each pebble's corner, clear of the number, the tag and the title. */
+.pb-ico { top: auto; bottom: 9%; right: 8%; width: 28%; max-width: 132px; opacity: .1; z-index: 0; }
+.pb-1 .pb-ico { top: 16%; bottom: auto; right: 7%; width: 34%; max-width: 190px; }
+.pb-6 .pb-ico { top: auto; bottom: 14%; right: 5%; width: 10%; }
+.pebble h3, .pebble p { position: relative; z-index: 1; }
+.pb-num, .pb-tag { z-index: 1; }
+.pb-1 .pb-num { top: clamp(1.8rem, 2.8vw, 2.6rem); left: clamp(2.2rem, 3.6vw, 3.2rem); }
+.pebble:hover .pb-ico { transform: rotate(-8deg) scale(1.06); opacity: .2; }
 /* ------------------------------------------------------------ 02 ROUTE — a tide line drawn by your scroll */
 .voyage { background: transparent; color: #fff; }
 .tide { position: relative; padding: 1rem 0 2rem; }
@@ -1311,6 +1321,148 @@ mark.scribble::after { content: ""; position: absolute; left: -.06em; right: -.0
   .brief { display: none; }
   .opt span { padding: .48rem .25rem; }
   .fl input, .fl select { padding: 1rem 0 .35rem; }
+}
+
+/* ============================================================ ONE SCREEN PER SECTION (phones ≤640px)
+   Every topic is its own full screen: content sits between the header (top) and the action bar (bottom),
+   centred, and the page settles section by section as you scroll. Desktop is untouched. */
+.route-pick, .route-nav { display: none; }
+@media (max-width: 640px) {
+  .home main > section.section { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 70px 0 74px !important; box-sizing: border-box; }
+  .home main > section.section > .wrap { width: calc(100% - 32px); }
+  .home main > section.hero, .home main > section.section, .home .footer { scroll-snap-align: start; }
+  .split-head { margin-bottom: .9rem; }
+  .split-head h2, .deck-side h2, .reg-copy h2 { font-size: clamp(1.55rem, 7.4vw, 2rem); }
+  .split-head p { display: none; }
+
+  /* 01 why: six tiles, two columns, three rows */
+  .pebbles { gap: .5rem; }
+  .pebble, .pb-1, .pb-2, .pb-3, .pb-4, .pb-5, .pb-6 { padding: 2.35rem .75rem .75rem !important; gap: .2rem; border-radius: 22px 14px 24px 14px / 18px 14px 22px 14px !important; }
+  .pb-num, .pb-6 .pb-num, .pb-1 .pb-num { top: .6rem !important; left: .75rem !important; font-size: 1.3rem; }
+  .pb-tag { top: .7rem; right: .6rem; font-size: .52rem; padding: .18rem .4rem; }
+  .pb-ico, .pb-1 .pb-ico, .pb-6 .pb-ico { top: auto; bottom: 6px; right: 6px; width: 34px; max-width: none; opacity: .14; }
+  .pebble h3 { font-size: .9rem; line-height: 1.12; }
+  .pebble p { font-size: .72rem; line-height: 1.38; -webkit-line-clamp: 4; }
+
+  /* 02 route: one stop at a time, picked from the dots */
+  .tide { padding: 0; }
+  .tide-svg, .tide-boat { display: none !important; }
+  .route-pick { display: flex; justify-content: space-between; position: relative; margin: .2rem 0 .9rem; padding-top: 24px; }
+  .route-pick::before, .route-pick::after { content: ""; position: absolute; left: 17px; top: calc(24px + 16px); height: 0; border-top: 2px dashed rgba(214, 246, 241, .35); }
+  .route-pick::before { right: 17px; }
+  .route-pick::after { border-top: 3px solid var(--lime); margin-top: -.5px; width: calc((100% - 34px) * var(--ri, 0) / var(--rn, 5)); transition: width .5s var(--ease); }
+  .route-pick button { position: relative; z-index: 1; width: 34px; height: 34px; padding: 0; border-radius: 50%; cursor: pointer; font: 800 .78rem var(--display); color: rgba(214, 246, 241, .9); background: rgba(5, 42, 51, .9); border: 2px solid rgba(214, 246, 241, .4); transition: background .25s ease, color .25s ease, border-color .25s ease, transform .25s ease; -webkit-tap-highlight-color: transparent; }
+  .route-pick button.done { border-color: var(--lime); color: var(--lime); }
+  .route-pick button.on { background: var(--lime); border-color: var(--lime); color: var(--deep); transform: scale(1.1); }
+  .route-boat { position: absolute; top: 0; left: calc((100% - 34px) * var(--ri, 0) / var(--rn, 5)); width: 34px; height: 26px; transition: left .5s var(--ease); }
+  .route-boat svg { width: 100%; height: 100%; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .35)); animation: bob 3s ease-in-out infinite; }
+  .tide-stops { display: grid !important; gap: 0 !important; }
+  .tide-stops > .tstop { grid-area: 1 / 1; display: block !important; opacity: 0; visibility: hidden; transform: translateX(18px); transition: opacity .35s ease, transform .45s var(--ease), visibility 0s .45s; }
+  .tide-stops > .tstop.cur { opacity: 1; visibility: visible; transform: none; transition: opacity .35s ease, transform .45s var(--ease), visibility 0s; }
+  .tstop .tdot { display: none !important; }
+  .tstop .tcard, .tstop.l .tcard, .tstop.r .tcard { opacity: 1 !important; transform: none !important; border-radius: 22px !important; padding: 1.1rem 1.15rem !important; height: 100%; box-sizing: border-box; }
+  .tcard h3 { font-size: 1.2rem; }
+  .tcard p { font-size: .88rem; line-height: 1.5; }
+  .twho { font-size: .82rem; }
+  .route-nav { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: .9rem; color: #fff; }
+  .route-nav .round-btn { width: 42px; height: 42px; }
+  .route-count { min-width: 6.5em; text-align: center; font-weight: 700; font-size: .88rem; }
+
+  /* 03 shore: exactly one screen */
+  .home main > section.bottles { height: 100svh; min-height: 0; padding: 0 !important; display: flex; justify-content: flex-start; }
+  .bottles .beach-top { flex: none; padding: 72px 0 12px; }
+  .bottles .sea-zone { flex: 1; min-height: 0; padding-bottom: 76px; display: flex; flex-direction: column; justify-content: center; }
+  .buoy-field { height: min(300px, calc(100svh - 330px)) !important; min-height: 230px; }
+
+  /* 04 register */
+  .reg { gap: .65rem; }
+  .reg-num, .reg-note, .fit-head p { display: none; }
+  .reg-copy p { font-size: .84rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: .4rem 0 0; }
+  .reg-facts { margin: .6rem 0 .65rem; }
+  .reg-facts li { padding: .45rem .55rem; }
+  .reg-btn { min-height: 40px; padding-block: .5rem; font-size: .88rem; }
+  .fit { padding: .85rem .9rem; }
+  .fit-kicker { font-size: 1.02rem; }
+  .fit-chips { margin: .5rem 0 .6rem; gap: .25rem; }
+  .fit-chip { font-size: .68rem; padding: .32rem .55rem; }
+  .fit-result { padding-top: .55rem; }
+  .fit-count b { font-size: 1.8rem; }
+  .fit-names { margin: .35rem 0 .5rem; }
+  .fit-names li { font-size: .76rem; }
+
+  /* 05 stories: the spotlight carries every review (prev / next) */
+  .drift { display: none; }
+  .spotlight { margin-bottom: 0; }
+  .reviews .split-head { margin-bottom: 2.4rem; }
+
+  /* 06 FAQ: heading, the deck, the controls */
+  .deck-side p { display: none; }
+  .ask-ai-btn { margin-top: .6rem; }
+  .deck { height: min(310px, calc(100svh - 330px)); min-height: 240px; margin-bottom: 26px; }
+
+  /* loan partners */
+  .loans-copy p { -webkit-line-clamp: 3; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* 07 contact: header + whole form on one screen (the action bar steps aside here) */
+  .home main > section.contact { padding-bottom: 18px !important; }
+  .desk-media-inner { padding: .85rem 1rem .8rem; gap: .35rem; }
+  .desk-media .chapter { font-size: .62rem; }
+  .desk-media h2 { font-size: clamp(1.2rem, 5.6vw, 1.45rem); line-height: 1.05; }
+  .desk-media .brief { display: none; }
+  .desk-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: .7rem; padding: .85rem .95rem .9rem; }
+  .desk-fields > * { grid-column: 1 / -1; }
+  .desk-fields > .fl, .fl-row > .fl:first-child { grid-column: auto; }
+  .fl-row { display: contents !important; }
+  .fl-row > .fl-phone { grid-column: 1 / -1; }
+  .desk-head { margin-bottom: .55rem; }
+  .desk-head h3 { font-size: 1.1rem; }
+  .opt-group { margin-bottom: .55rem; }
+  .opt-group legend { margin-bottom: .3rem; }
+  .opts { gap: .3rem; }
+  .opt span { padding: .45rem .2rem; font-size: .74rem; }
+  .fl { margin-bottom: .35rem; }
+  .fl input, .fl select { padding: .95rem 0 .3rem; }
+  .desk-send { padding: .72rem .95rem; margin-top: .35rem; }
+  .desk .legal { margin-top: .4rem; font-size: .64rem; line-height: 1.35; }
+  .alt-contact { margin-top: .7rem; gap: .5rem; font-size: .85rem; }
+  .alt-contact .btn { min-height: 40px; padding: .45rem .9rem; font-size: .85rem; }
+  /* tighter fits (measured on 375×667) */
+  .split-head { margin-bottom: .6rem; }
+  .split-head h2, .deck-side h2, .reg-copy h2 { margin: .3rem 0 0 !important; }
+  .pebble, .pb-1, .pb-2, .pb-3, .pb-4, .pb-5, .pb-6 { padding-top: 2.1rem !important; padding-bottom: .65rem !important; }
+  .pebbles { gap: .45rem; }
+  .pebble h3 { font-size: .86rem; }
+  .pebble p { line-height: 1.32; }
+  .reg-btn { display: none; }
+  .reg-copy p { -webkit-line-clamp: 2; }
+  .reg-facts { margin: .5rem 0 .2rem; }
+  .reg-facts li { padding: .38rem .5rem; }
+  .fit-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -.9rem; padding: 0 .9rem 2px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 .9rem, #000 calc(100% - 1.6rem), transparent); mask-image: linear-gradient(90deg, transparent, #000 .9rem, #000 calc(100% - 1.6rem), transparent); }
+  .fit-chips::-webkit-scrollbar { display: none; }
+  .fit-chip { flex: none; }
+  .fit-names { gap: .08rem; }
+  .fit-names li { font-size: .74rem; }
+  .deck-layout { gap: .6rem; }
+  .ask-ai-btn { margin-top: .5rem; padding-block: .35rem; }
+  .deck { height: min(290px, calc(100svh - 380px)); margin-bottom: 20px; }
+}
+/* phones that scroll by touch: settle on each section */
+@media (max-width: 640px) and (hover: none) {
+  html { scroll-snap-type: y proximity; }
+}
+/* very short screens: drop the extras so each section still fits */
+@media (max-width: 640px) and (max-height: 660px) {
+  .home main > section.section { padding-top: 64px !important; padding-bottom: 68px !important; }
+  .chapter { display: none; }
+  .pebble p { -webkit-line-clamp: 3; }
+  .reg-copy p { display: none; }
+  .ask-ai-btn { display: none; }
+  .twho { display: none; }
+  .alt-contact { display: none; }
+}
+@media (max-width: 640px) and (max-height: 600px) {
+  .desk-media, .alt-contact, .loans-copy p { display: none; }
+  .deck { height: min(260px, calc(100svh - 330px)); min-height: 210px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
