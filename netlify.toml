@@ -16,25 +16,15 @@
 [build.environment]
   NODE_VERSION = "20"
 
-# The pages post to /api/enquiry (same origin). The function also declares this
-# path itself via `export const config`, so this redirect is belt-and-braces:
-# it keeps the endpoint working on older Netlify function runtimes too.
-[[redirects]]
-  from = "/api/enquiry"
-  to = "/.netlify/functions/enquiry"
-  status = 200
-  force = true
+# The functions declare their own URLs with `export const config = { path }`:
+#   /api/enquiry, /api/news, /api/ask
+# No redirects for them here. A function with a custom path is no longer served at
+# /.netlify/functions/<name>, so a forced redirect to that address returns 404.
 
-# Island page: live news relay and Tutee AI (both functions also declare their own paths).
+# The island page is the site's home page. /index.html still serves the older page.
 [[redirects]]
-  from = "/api/news"
-  to = "/.netlify/functions/news"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/api/ask"
-  to = "/.netlify/functions/ask"
+  from = "/"
+  to = "/island.html"
   status = 200
   force = true
 
