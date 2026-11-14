@@ -13,3 +13,6 @@ _v.html
 _vu.html
 _sheet*.html
 _navtest.html
+
+# Claude preview copies (not part of the site)
+Claude outputs/

@@ -7,6 +7,7 @@
   <meta name="description" content="Study at an HEC-registered institution in Mauritius: English-medium degrees, British, Australian and French partner awards, and a short flight from India. Free counselling from Tutee Connect.">
   <meta name="theme-color" content="#06324a">
   <link rel="icon" href="./assets/img/logo/icon.png">
+  <link rel="preload" href="./assets/video/island-hero.webp" as="image" fetchpriority="high">
   <link rel="preload" href="./assets/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./assets/css/quicksand.css">
   <link rel="stylesheet" href="./assets/css/island.css">
@@ -15,21 +16,44 @@
 <body class="home">
 <header class="nav" data-nav>
   <div class="wrap nav-inner">
-    <a class="nav-logo" href="#home" aria-label="Tutee Connect home"><img src="./assets/img/logo/logo-hd.png" alt="Tutee Connect — Study | Immigration" width="220" height="90"></a>
+    <a class="nav-logo" href="#home" aria-label="Tutee Connect home"><span class="logo-plate"><img class="bm-icon" src="./assets/img/logo/mark-38.png" srcset="./assets/img/logo/mark-38.png 1x, ./assets/img/logo/mark-76.png 2x, ./assets/img/logo/mark-114.png 3x" width="38" height="38" alt="" aria-hidden="true" decoding="async"><img class="bm-word" src="./assets/img/logo/logo-h44.png" srcset="./assets/img/logo/logo-h44.png 1x, ./assets/img/logo/logo-h88.png 2x, ./assets/img/logo/logo-h132.png 3x" width="108" height="44" alt="Tutee Connect — Study | Immigration" decoding="async"></span></a>
     <ul class="nav-links" data-nav-links><li><a href="#why">Why Mauritius</a></li><li><a href="#journey">Your route</a></li><li><a href="island-institutions.html" target="_blank" rel="noopener">Institutions</a></li><li><a href="#reviews">Stories</a></li><li><a href="#faq">FAQ</a></li></ul>
     <a class="btn btn-coral nav-cta" href="#contact" data-ripple>Free counselling</a>
-    <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" data-nav-toggle>
+    <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer" data-nav-toggle>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7c3-2 6 2 9 0s6-2 9 0M3 12c3-2 6 2 9 0s6-2 9 0M3 17c3-2 6 2 9 0s6-2 9 0"/></svg>
     </button>
   </div>
 </header>
 
+<div class="drawer" id="drawer" data-drawer>
+  <div class="drawer-back" data-menu-close></div>
+  <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="drawer-top">
+      <img src="./assets/img/logo/logo-h44.png" srcset="./assets/img/logo/logo-h44.png 1x, ./assets/img/logo/logo-h88.png 2x, ./assets/img/logo/logo-h132.png 3x" width="108" height="44" alt="Tutee Connect — Study | Immigration" decoding="async">
+      <button class="drawer-x" type="button" aria-label="Close menu" data-menu-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <nav class="drawer-links" aria-label="Sections">
+      <a href="#why">Why Mauritius<i aria-hidden="true">→</i></a>
+      <a href="#journey">Your route<i aria-hidden="true">→</i></a>
+      <a href="#know">Know before you fly<i aria-hidden="true">→</i></a>
+      <a href="island-institutions.html" target="_blank" rel="noopener">All 41 institutions<i aria-hidden="true">↗</i></a>
+      <a href="#reviews">Stories<i aria-hidden="true">→</i></a>
+      <a href="#faq">FAQ<i aria-hidden="true">→</i></a>
+      <a href="#loans">Education loans<i aria-hidden="true">→</i></a>
+    </nav>
+    <div class="drawer-cta">
+      <a class="btn btn-coral" href="#contact">Free counselling</a>
+      <button class="btn drawer-ai" type="button" data-ask-ai><img src="./assets/img/logo/icon-96.png" alt="" width="24" height="24">Ask Tutee AI</button>
+    </div>
+    <p class="drawer-contact"><a href="tel:+917358364959">+91 7358364959</a><a href="mailto:info@tuteeconnect.com">info@tuteeconnect.com</a></p>
+  </div>
+</div>
+
 <main>
 <!-- ============================================================ HERO: the island seen through the letters -->
 <section class="hero" id="home" data-label="Home">
   <div class="hero-media" aria-hidden="true">
-    <video class="hero-video" autoplay muted loop playsinline preload="auto" poster="./assets/video/island-hero.jpg">
-      <source src="./assets/video/island-hero.mp4" type="video/mp4">
+    <video class="hero-video" muted loop playsinline preload="none" poster="./assets/video/island-hero.webp" data-hero-video data-hd="./assets/video/island-hero-1080.mp4" data-sd="./assets/video/island-hero-720.mp4">
     </video>
   </div>
   <!-- Sand-coloured cut-outs sit in the same grid rows as the content; black shapes become windows onto the video (mix-blend-mode: screen). -->
@@ -68,7 +92,7 @@
         <span class="chapter">01 — Why Mauritius</span>
         <h2>Six reasons the island <mark class="scribble">works</mark> for Indian students.</h2>
       </div>
-      <p class="reveal d1">Small, safe and easy to settle into, with universities that are regulated, English-medium and closely tied to universities abroad. Hover or tap a pebble.</p>
+      <p class="reveal d1">Small, safe and easy to settle into, with universities that are regulated, English-medium and closely tied to universities abroad. <span class="t-hover">Hover or tap a pebble.</span><span class="t-touch">Tap a pebble.</span></p>
     </div>
     <div class="pebbles">
       <article class="pebble pb-1 reveal" tabindex="0"><span class="pb-num">01</span><span class="pb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg></span><span class="pb-tag">EN · FR</span><h3>English in class, French on the street</h3><p>Programmes are taught in English. Around you, French and Kreol, a bilingual edge employers notice.</p></article>
@@ -128,7 +152,7 @@
       <button type="button" class="buoy" aria-pressed="false" aria-label="Thing 4 of 4: Families can't come on a student visa" data-title="Families can't come on a student visa" data-text="There is no dependant provision for students. Dependant permits sit under the Occupation Permit, and carry no right to work."><span class="buoy-ripple"></span><span class="buoy-ripple r2"></span><span class="buoy-body"><svg viewBox="0 0 84 260" aria-hidden="true"><path class="pennant" d="M43 22 L66 30 L43 38 Z" fill="#c9f26b" stroke="#0b5c7a" stroke-width="2" stroke-linejoin="round"/><line x1="42" y1="16" x2="42" y2="178" stroke="#0b5c7a" stroke-width="5" stroke-linecap="round"/><line x1="42" y1="16" x2="42" y2="178" stroke="#d9dee0" stroke-width="2.4" stroke-linecap="round"/><circle class="lamp" cx="42" cy="13" r="5" fill="#ffd46b" stroke="#0b5c7a" stroke-width="2"/><path d="M28 178 H56 L66 216 H18 Z" fill="#ff6a4d" stroke="#0b5c7a" stroke-width="2.4" stroke-linejoin="round"/><path d="M24.5 192 H59.5 L62 202 H22 Z" fill="#fff6e8"/><path d="M30 182 L27 210" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/><rect x="12" y="214" width="60" height="10" rx="5" fill="#ffefe0" stroke="#0b5c7a" stroke-width="2.4"/><path d="M8 228 C20 222 30 232 42 228 S64 222 76 228" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".8"/></svg></span><span class="buoy-num">No. 4</span></button>
         </div>
         <div class="flag" data-flag aria-hidden="true"><span class="flag-num" data-flag-num></span><h3 data-flag-title></h3><p data-flag-text></p></div>
-        <p class="msg-hint" data-msg-hint>Hover over or tap a buoy to raise its flag.</p>
+        <p class="msg-hint" data-msg-hint><span class="t-hover">Hover over or tap a buoy to raise its flag.</span><span class="t-touch">Tap a buoy to raise its flag.</span></p>
       </div>
       <p class="sr-only" aria-live="polite" data-flag-live></p>
     </div>
@@ -186,7 +210,7 @@
         <span class="chapter">05 — Student stories</span>
         <h2>Notes from the island.</h2>
       </div>
-      <p class="reveal d1">What students and parents say after the move. Hover a note to hold it still.</p>
+      <p class="reveal d1">What students and parents say after the move. <span class="t-hover">Hover a note to hold it still.</span><span class="t-touch">Tap a note to read it up close.</span></p>
     </div>
     <div class="spotlight reveal" data-spotlight aria-live="polite">
       <span class="sample-flag">Sample — replace with a real review before launch</span>
@@ -205,6 +229,16 @@
   </div>
 </section>
 
+<!-- ============================================================ LIVE: today's island news, running between the sections (from /api/news) -->
+<div class="newsbar" data-news>
+  <div class="wrap newsbar-wrap">
+    <div class="newsbar-in">
+      <span class="newsbar-live"><i></i><span data-news-label>Live · Mauritius</span></span>
+      <div class="newsbar-view" role="region" aria-label="Today's island news. Select a headline to read it."><div class="newsbar-track" data-wire-track></div></div>
+    </div>
+  </div>
+</div>
+
 <!-- ============================================================ 06 FAQ: a deck of question cards -->
 <section class="section faq" id="faq" data-stage="dunes" data-label="FAQ">
   <div class="wrap deck-layout">
@@ -219,6 +253,7 @@
         <li><button type="button" data-goto="3"><span>04</span>What happens after I land?</button></li>
         <li><button type="button" data-goto="4"><span>05</span>How does Tutee Connect help?</button></li>
       </ol>
+      <button type="button" class="ask-ai-btn reveal d3" data-ask-ai><img src="./assets/img/logo/icon-96.png" alt="" width="26" height="26"> Ask Tutee AI anything</button>
     </div>
     <div class="deck-area reveal d1">
       <div class="deck" data-deck>
@@ -237,6 +272,33 @@
   </div>
 </section>
 
+<!-- ============================================================ LOAN PARTNERS -->
+<section class="section loans" id="loans" data-stage="horizon" aria-labelledby="loans-title">
+  <div class="wrap">
+    <div class="loans-card reveal">
+      <div class="loans-copy">
+        <span class="chapter">Funding your degree</span>
+        <h2 id="loans-title">11 education loan partners.</h2>
+        <p>Tie-ups with 11 lenders for collateral and non-collateral education loans that can cover tuition, housing and living costs. Your counsellor compares their offers and prepares the loan file with you.</p>
+        <a class="btn btn-lime loans-cta" href="#contact" data-ripple>Ask about a loan</a>
+      </div>
+      <ul class="loans-list">
+        <li class="loan"><span class="loan-logo"><img src="./assets/img/loan-partner/icici.png" alt="ICICI Bank" width="150" height="60" loading="lazy" decoding="async"></span><span class="loan-name">ICICI Bank</span></li>
+        <li class="loan"><span class="loan-logo"><img src="./assets/img/loan-partner/hdfc-credila.jpg" alt="HDFC Credila" width="150" height="60" loading="lazy" decoding="async"></span><span class="loan-name">HDFC Credila</span></li>
+        <li class="loan"><span class="loan-logo"><img src="./assets/img/loan-partner/poonawalla.png" alt="Poonawalla Fincorp" width="150" height="60" loading="lazy" decoding="async"></span><span class="loan-name">Poonawalla Fincorp</span></li>
+        <li class="loan"><span class="loan-logo"><img src="./assets/img/loan-partner/idfc.jpg" alt="IDFC First Bank" width="150" height="60" loading="lazy" decoding="async"></span><span class="loan-name">IDFC First Bank</span></li>
+        <li class="loan"><span class="loan-logo"><img src="./assets/img/loan-partner/incred.jpg" alt="InCred" width="150" height="60" loading="lazy" decoding="async"></span><span class="loan-name">InCred</span></li>
+        <li class="loan"><span class="loan-logo"><img src="./assets/img/loan-partner/auxilo.jpg" alt="Auxilo" width="150" height="60" loading="lazy" decoding="async"></span><span class="loan-name">Auxilo</span></li>
+        <li class="loan"><span class="loan-logo"><img src="./assets/img/loan-partner/avanse.jpg" alt="Avanse" width="150" height="60" loading="lazy" decoding="async"></span><span class="loan-name">Avanse</span></li>
+        <li class="loan"><span class="loan-logo"><img src="./assets/img/loan-partner/union.jpg" alt="Union Bank of India" width="150" height="60" loading="lazy" decoding="async"></span><span class="loan-name">Union Bank of India</span></li>
+        <li class="loan"><span class="loan-logo"><img src="./assets/img/loan-partner/prodigy.jpg" alt="Prodigy Finance" width="150" height="60" loading="lazy" decoding="async"></span><span class="loan-name">Prodigy Finance</span></li>
+        <li class="loan"><span class="loan-logo"><img src="./assets/img/loan-partner/axis.jpg" alt="Axis Bank" width="150" height="60" loading="lazy" decoding="async"></span><span class="loan-name">Axis Bank</span></li>
+        <li class="loan"><span class="loan-logo"><img src="./assets/img/loan-partner/mpower.jpg" alt="MPOWER Financing" width="150" height="60" loading="lazy" decoding="async"></span><span class="loan-name">MPOWER Financing</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
 <!-- ============================================================ 07 CONTACT: a counselling desk with a live brief -->
 <section class="section contact" id="contact" data-stage="horizon" data-label="Free counselling">
   <div class="wrap">
@@ -247,8 +309,8 @@
       <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
 
       <aside class="desk-media">
-        <video class="desk-video" muted loop playsinline preload="none" poster="./assets/video/mauritius-hero.jpg" aria-hidden="true" data-desk-video>
-          <source src="./assets/video/mauritius-hero.mp4" type="video/mp4">
+        <video class="desk-video" muted loop playsinline preload="none" poster="./assets/video/mauritius-hero.webp" aria-hidden="true" data-desk-video>
+          <source src="./assets/video/mauritius-hero-540.mp4" type="video/mp4">
         </video>
         <div class="desk-shade" aria-hidden="true"></div>
         <div class="desk-media-inner">
@@ -387,6 +449,12 @@
   </div>
 </section>
 </main>
+
+<div class="mbar" data-mbar>
+  <button class="btn mbar-ai" type="button" data-ask-ai><img src="./assets/img/logo/icon-96.png" alt="" width="24" height="24"><span>Tutee AI</span></button>
+  <a class="btn btn-coral mbar-main" href="#contact">Free counselling</a>
+  <a class="btn mbar-wa" href="https://wa.me/917010902329" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.2 1.2z"/></svg></a>
+</div>
 
 <footer class="footer">
   <div class="wrap">

@@ -29,14 +29,31 @@
     function update() {
       ticking = false;
       var y = window.scrollY;
-      nav.classList.toggle('scrolled', y > 24);
+      nav.classList.toggle('scrolled', y > 40);
       var current = -1;
       sections.forEach(function (s, i) { if (s && s.getBoundingClientRect().top < window.innerHeight * .4) current = i; });
       links.forEach(function (a, i) { a.classList.toggle('active', i === current); });
     }
     update();
     window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
-    if (toggle) {
+    var drawer = $('[data-drawer]');
+    if (toggle && drawer) {
+      var openD = function () {
+        drawer.classList.add('is-open'); toggle.setAttribute('aria-expanded', 'true');
+        document.documentElement.classList.add('menu-open');
+        var first = $('.drawer-links a', drawer); if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 320);
+      };
+      var closeD = function () {
+        if (!drawer.classList.contains('is-open')) return;
+        drawer.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false');
+        document.documentElement.classList.remove('menu-open');
+      };
+      toggle.addEventListener('click', openD);
+      $$('[data-menu-close], a, button[data-ask-ai]', drawer).forEach(function (b) { b.addEventListener('click', function () { closeD(); if (b.matches('a[href^="#"]')) cvOff(); }); });
+      window.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeD(); });
+      window.addEventListener('resize', function () { if (window.innerWidth > 860) closeD(); });
+    } else if (toggle) {
+      // directory page: the simple drop-down menu
       toggle.addEventListener('click', function () {
         var open = nav.classList.toggle('open');
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -605,7 +622,8 @@
       var ctx = cv.getContext && cv.getContext('2d');
       if (!make || !ctx) return;
       var p = make(cv, ctx), w = 0, h = 0, running = false, raf = 0, last = 0;
-      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      var phone = window.matchMedia && window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+      var dpr = phone ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       function size() {
         var r = cv.getBoundingClientRect();
         w = Math.max(1, Math.round(r.width)); h = Math.max(1, Math.round(r.height));
@@ -617,7 +635,9 @@
       function loop(now) {
         if (!running) return;
         raf = requestAnimationFrame(loop);
-        if (now - last < 1000 / (p.fps || 30)) return;
+        if (now - last < 1000 / (phone ? Math.min(20, p.fps || 30) : (p.fps || 30))) return;
+        if (document.documentElement.classList.contains('is-scrolling') && now - last < 250) return;   // hold while scrolling
+        if (document.documentElement.classList.contains('lite') && now - last < 66) return;            // lite: ~15fps
         last = now;
         p.draw(now, w, h);
       }
@@ -709,6 +729,15 @@
       if (moving) raf = requestAnimationFrame(tick); else lastT = 0;
     }
     function kick() { measure(); if (!raf) raf = requestAnimationFrame(tick); }
+    // While the page is moving, the background's own drift holds still (it resumes 160ms after
+    // scrolling stops). Content is moving anyway, so it isn't noticed, and every scroll frame
+    // is spent on the page rather than on repainting large animated gradients.
+    var root = document.documentElement, idle = 0, scrolling = false;
+    function settle() { scrolling = false; root.classList.remove('is-scrolling'); }
+    window.addEventListener('scroll', function () {
+      if (!scrolling) { scrolling = true; root.classList.add('is-scrolling'); }
+      clearTimeout(idle); idle = setTimeout(settle, 160);
+    }, { passive: true });
     window.addEventListener('scroll', kick, { passive: true });
     window.addEventListener('resize', kick);
     kick();
@@ -947,12 +976,386 @@
     } catch (err) { /* storage unavailable */ }
   }
 
+  /* ---------------------------------------------------------- live: the daily island briefing (/api/news), read on the page */
+  function initWire() {
+    var root = $('[data-news]');
+    if (!root) return;
+    var track = $('[data-wire-track]', root), label = $('[data-news-label]', root), view = $('.newsbar-view', root);
+    var items = [], shown = [], started = false, snapshot = false, readerAt = -1;
+
+    // Mauritius time (UTC+4) decides "today", so the whole island shares one daily briefing.
+    function today() { return new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); }
+    function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function ago(iso) {
+      var m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+      if (m < 60) return m < 1 ? 'just now' : m + ' min ago';
+      var h = Math.round(m / 60); if (h < 24) return h + (h === 1 ? ' hr ago' : ' hrs ago');
+      var d = Math.round(h / 24); if (d < 14) return d + (d === 1 ? ' day ago' : ' days ago');
+      return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+    function img(u) { return /^\.\/assets\/img\/news\/[a-z0-9-]+\.webp$/.test(u || '') ? u : './assets/img/news/island.webp'; }
+    function safe(u) { return /^https:\/\//.test(u || '') ? u : ''; }
+
+    // ---- the reader: each story opens here, on the page
+    var reader = document.createElement('div');
+    reader.className = 'wire-reader'; reader.hidden = true;
+    reader.setAttribute('role', 'dialog'); reader.setAttribute('aria-modal', 'true'); reader.setAttribute('aria-label', 'Story');
+    reader.innerHTML = '<div class="wr-back" data-wr-close></div><article class="wr-card" tabindex="-1">' +
+      '<div class="wr-media"><img alt="" width="480" height="300" data-wr-img><span class="wire-tag" data-wr-tag></span></div>' +
+      '<div class="wr-body"><span class="wr-meta" data-wr-meta></span><h3 data-wr-title></h3><div class="wr-text" data-wr-text></div>' +
+      '<div class="wr-foot"><button type="button" class="round-btn" data-wr-prev aria-label="Previous story"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+      '<span class="wr-count" data-wr-count></span>' +
+      '<button type="button" class="round-btn" data-wr-next aria-label="Next story"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>' +
+      '<a class="wr-src" data-wr-src target="_blank" rel="noopener"></a></div></div>' +
+      '<button type="button" class="wr-close" data-wr-close aria-label="Close story"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></article>';
+    document.body.appendChild(reader);
+    var lastFocus = null;
+    function fill(i) {
+      var it = shown[i]; if (!it) return;
+      readerAt = i;
+      $('[data-wr-img]', reader).src = img(it.img);
+      $('[data-wr-tag]', reader).textContent = it.tag;
+      $('[data-wr-meta]', reader).textContent = it.source + ' · ' + ago(it.date);
+      $('[data-wr-title]', reader).textContent = it.title;
+      $('[data-wr-text]', reader).innerHTML = it.summary
+        ? '<p>' + esc(it.summary) + '</p>'
+        : '<p class="wr-note">' + esc(it.source) + ' reported this story. The news feed shares its headline only, so there is no summary to show here.</p>';
+      var src = $('[data-wr-src]', reader), link = safe(it.link);
+      src.hidden = !link; if (link) { src.href = link; src.textContent = 'Full story at ' + it.source + ' ↗'; }
+      $('[data-wr-count]', reader).textContent = (i + 1) + ' / ' + shown.length;
+    }
+    function openReader(i) {
+      lastFocus = document.activeElement; fill(i);
+      reader.hidden = false; document.documentElement.classList.add('wr-open');
+      requestAnimationFrame(function () { reader.classList.add('on'); $('.wr-card', reader).focus({ preventScroll: true }); });
+    }
+    function closeReader() {
+      reader.classList.remove('on'); document.documentElement.classList.remove('wr-open');
+      setTimeout(function () { reader.hidden = true; }, 260);
+      if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    }
+    function step(d) { if (shown.length) fill((readerAt + d + shown.length) % shown.length); }
+    $$('[data-wr-close]', reader).forEach(function (b) { b.addEventListener('click', closeReader); });
+    $('[data-wr-prev]', reader).addEventListener('click', function () { step(-1); });
+    $('[data-wr-next]', reader).addEventListener('click', function () { step(1); });
+    document.addEventListener('keydown', function (e) {
+      if (reader.hidden) return;
+      if (e.key === 'Escape') closeReader();
+      if (e.key === 'ArrowRight') step(1);
+      if (e.key === 'ArrowLeft') step(-1);
+    });
+    var sx = 0;
+    reader.addEventListener('touchstart', function (e) { sx = e.changedTouches[0].clientX; }, { passive: true });
+    reader.addEventListener('touchend', function (e) { var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 60) step(dx < 0 ? 1 : -1); }, { passive: true });
+
+    // ---- the running strip: two copies side by side, the track slides by one copy and loops
+    function pic(it, n) { var u = img(it.img); return it.tag === 'Island' && n > 1 ? u.replace('island.webp', 'island-' + ((n - 2) % 2 + 2) + '.webp') : u; }
+    function paint() {
+      if (!items.length) { track.innerHTML = ''; root.classList.remove('has-news'); return; }
+      var seen = {};
+      items.forEach(function (it) { var n = seen[it.tag] = (seen[it.tag] || 0) + 1; it._pic = pic(it, n); });
+      function set(hidden) {
+        return '<div class="newsbar-set"' + (hidden ? ' aria-hidden="true"' : '') + '>' + items.map(function (it, k) {
+          return '<button type="button" class="newsbar-item" data-ti="' + k + '"' + (hidden ? ' tabindex="-1"' : '') + '>' +
+            '<img src="' + it._pic + '" alt="" width="26" height="26" loading="lazy" decoding="async">' +
+            '<b>' + esc(it.title) + '</b><small>' + esc(it.source + ' · ' + ago(it.date)) + '</small></button>';
+        }).join('') + '</div>';
+      }
+      track.innerHTML = set(false) + set(true);
+      root.classList.add('has-news');
+      root.classList.toggle('is-live', !snapshot);
+      if (label) label.textContent = snapshot ? 'News · Mauritius' : 'Live · Mauritius';
+      requestAnimationFrame(function () {
+        var w = track.firstChild.getBoundingClientRect().width;
+        track.style.setProperty('--tdur', Math.max(30, w / (innerWidth < 700 ? 45 : 55)).toFixed(1) + 's');   // ~50px a second
+      });
+    }
+    track.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-ti]'); if (b) openReader(+b.getAttribute('data-ti'));
+    });
+    // keyboard users: a focused headline holds the strip still so it can be read and opened
+    track.addEventListener('focusin', function () { root.classList.add('is-held'); });
+    track.addEventListener('focusout', function () { root.classList.remove('is-held'); });
+    function show(d) {
+      items = (d.items || []).filter(function (i) { return i && i.title; }).slice(0, 16);
+      shown = items;
+      paint();
+    }
+    function load() {
+      var ctl = window.AbortController ? new AbortController() : null;
+      var to = setTimeout(function () { if (ctl) ctl.abort(); }, 9000);
+      fetch('/api/news?d=' + today(), { headers: { Accept: 'application/json' }, signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { if (!r.ok) throw new Error('bad status'); return r.json(); })
+        .then(function (d) { if (!d || !Array.isArray(d.items) || !d.items.length) throw new Error('empty'); snapshot = false; show(d); })
+        .catch(function () { if (!items.length && window.TC_NEWS_SNAPSHOT) { snapshot = true; show(window.TC_NEWS_SNAPSHOT); } })
+        .then(function () { clearTimeout(to); });
+    }
+    function start() {
+      if (started) return; started = true;
+      load();
+      // a visitor who keeps the page open past midnight (Mauritius time) gets the new day's briefing
+      var day = today();
+      setInterval(function () { if (!document.hidden && today() !== day) { day = today(); load(); } }, 15 * 60 * 1000);
+    }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); start(); } }, { rootMargin: '1200px 0px' });
+      io.observe(root);
+      // only animate while the strip is on screen
+      new IntersectionObserver(function (es) { root.classList.toggle('is-paused', !es[0].isIntersecting); }).observe(view);
+    } else start();
+  }
+
+  /* ---------------------------------------------------------- Tutee AI: live model via /api/ask, local engine as fallback */
+  function initAI() {
+    if (!(document.body.classList.contains('home') || $('section.hero'))) return;
+    var ICON = './assets/img/logo/icon-96.png';
+    var launch = document.createElement('button');
+    launch.type = 'button'; launch.className = 'ai-launch'; launch.setAttribute('aria-haspopup', 'dialog'); launch.setAttribute('aria-expanded', 'false');
+    launch.innerHTML = '<img src="' + ICON + '" alt="" width="28" height="28"><span>Ask Tutee AI</span>';
+    var panel = document.createElement('div');
+    panel.className = 'ai-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Tutee AI chat'); panel.hidden = true;
+    panel.innerHTML =
+      '<div class="ai-head"><img src="' + ICON + '" alt="" width="34" height="34"><div><b>Tutee AI</b><small><i></i>Mauritius counsellor · online</small></div>' +
+        '<button type="button" class="ai-icon" data-ai-reset aria-label="Start over"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>' +
+        '<button type="button" class="ai-icon" data-ai-close aria-label="Close chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="ai-log" data-ai-log aria-live="polite"></div>' +
+      '<div class="ai-chips" data-ai-chips></div>' +
+      '<form class="ai-form" data-ai-form><label class="sr-only" for="ai-input">Your question</label>' +
+        '<textarea id="ai-input" rows="1" maxlength="800" placeholder="Ask about visas, fees, institutions…" data-ai-input></textarea>' +
+        '<button type="submit" class="ai-send" aria-label="Send" data-ai-send disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>' +
+      '<p class="ai-foot">AI answers can be wrong. Confirm key details with a counsellor · <a href="#contact" data-ai-book>Book free counselling</a></p>';
+    document.body.appendChild(launch); document.body.appendChild(panel);
+
+    var log = $('[data-ai-log]', panel), chipsEl = $('[data-ai-chips]', panel), form = $('[data-ai-form]', panel), input = $('[data-ai-input]', panel), sendBtn = $('[data-ai-send]', panel);
+    var history = [], busy = false, remoteDown = false, loaded = null, isOpen = false;
+    var WELCOME = 'Hi! I\'m **Tutee AI**, your Mauritius study counsellor. Ask me about student visas, fees and scholarships, working while you study, or any of the 41 HEC-registered institutions.';
+    var START_CHIPS = ['How much are the fees?', 'Can I work while studying?', 'Which universities teach IT?', 'How long does the visa take?'];
+
+    function loadScript(src) {
+      return new Promise(function (res) { var s = document.createElement('script'); s.src = src; s.async = true; s.onload = res; s.onerror = res; document.head.appendChild(s); });
+    }
+    function ensureLocal() {
+      if (!loaded) loaded = Promise.all([window.MU_UNIVERSITIES ? 1 : loadScript('./assets/js/universities-data.js'), window.TuteeLocalAI ? 1 : loadScript('./assets/js/tutee-ai.js')]);
+      return loaded;
+    }
+    function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function md(t) {
+      var lines = esc(t).split(/\n/), out = [], list = null;
+      function inline(x) {
+        return x.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+          .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, label, href) {
+            if (/^#[a-z-]+$/.test(href)) return '<a href="' + href + '" data-ai-jump>' + label + '</a>';
+            if (/^island-institutions\.html$/.test(href) || /^https:\/\//.test(href)) return '<a href="' + href + '" target="_blank" rel="noopener">' + label + '</a>';
+            return label;
+          });
+      }
+      lines.forEach(function (l) {
+        var m = l.match(/^\s*(?:[-•*]|(\d+)\.)\s+(.*)$/);
+        if (m) { var tag = m[1] ? 'ol' : 'ul'; if (!list || list.tag !== tag) { if (list) out.push('</' + list.tag + '>'); list = { tag: tag }; out.push('<' + tag + '>'); } out.push('<li>' + inline(m[2]) + '</li>'); return; }
+        if (list) { out.push('</' + list.tag + '>'); list = null; }
+        if (l.trim()) out.push('<p>' + inline(l) + '</p>');
+      });
+      if (list) out.push('</' + list.tag + '>');
+      return out.join('');
+    }
+    function bubble(role, text) {
+      var el = document.createElement('div');
+      el.className = 'ai-msg ' + (role === 'user' ? 'me' : 'bot');
+      if (role === 'user') el.textContent = text; else el.innerHTML = md(text);
+      log.appendChild(el);
+      // long answers: show their first line rather than jumping to the bottom
+      log.scrollTop = role === 'user' ? log.scrollHeight : Math.max(0, el.offsetTop - log.offsetTop - 8);
+      return el;
+    }
+    function chips(list) {
+      chipsEl.innerHTML = '';
+      (list || []).slice(0, 4).forEach(function (c) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = c;
+        b.addEventListener('click', function () { ask(c); });
+        chipsEl.appendChild(b);
+      });
+    }
+    function typing(on) {
+      var t = $('.ai-typing', log);
+      if (on && !t) { t = document.createElement('div'); t.className = 'ai-msg bot ai-typing'; t.innerHTML = '<i></i><i></i><i></i>'; log.appendChild(t); log.scrollTop = log.scrollHeight; }
+      if (!on && t) t.remove();
+    }
+    function remote(msgs) {
+      var ctl = window.AbortController ? new AbortController() : null;
+      var to = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+      return fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ messages: msgs }), signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { if (r.status === 429) return { answer: 'You\'re asking quickly! Give me a moment and try again, or [book free counselling](#contact).' }; if (!r.ok) throw new Error('down'); return r.json(); })
+        .then(function (d) { if (!d || !d.answer) throw new Error('empty'); return d.answer; })
+        .finally(function () { clearTimeout(to); });
+    }
+    function local(q) {
+      return ensureLocal().then(function () {
+        return new Promise(function (res) { setTimeout(function () { res(window.TuteeLocalAI ? window.TuteeLocalAI.answer(q) : { text: 'I can\'t load my notes right now. Call **+91 7358364959** or [book free counselling](#contact).' }); }, 380); });
+      });
+    }
+    function ask(q) {
+      q = String(q || '').trim();
+      if (!q || busy) return;
+      busy = true; sendBtn.disabled = true; chips([]);
+      bubble('user', q); history.push({ role: 'user', content: q });
+      typing(true);
+      var p = remoteDown ? Promise.reject() : remote(history.slice(-10));
+      p.then(function (a) { return { text: a, chips: null }; }, function () { remoteDown = true; return local(q); })
+        .then(function (r) {
+          typing(false);
+          bubble('bot', r.text); history.push({ role: 'assistant', content: r.text });
+          chips(r.chips || (window.TuteeLocalAI ? window.TuteeLocalAI.chips : START_CHIPS));
+        })
+        .then(function () { busy = false; syncSend(); });
+    }
+    function syncSend() { sendBtn.disabled = busy || !input.value.trim(); }
+    function reset() { if (window.TuteeLocalAI && window.TuteeLocalAI.reset) window.TuteeLocalAI.reset(); history = []; log.innerHTML = ''; bubble('bot', WELCOME); chips(START_CHIPS); input.value = ''; syncSend(); }
+    function open() {
+      if (isOpen) return; isOpen = true;
+      panel.hidden = false; requestAnimationFrame(function () { panel.classList.add('on'); });
+      launch.setAttribute('aria-expanded', 'true'); launch.classList.add('hide');
+      if (!log.childNodes.length) reset();
+      ensureLocal();
+      setTimeout(function () { input.focus({ preventScroll: true }); }, 250);
+    }
+    function close() {
+      if (!isOpen) return; isOpen = false;
+      panel.classList.remove('on'); launch.setAttribute('aria-expanded', 'false'); launch.classList.remove('hide');
+      setTimeout(function () { if (!isOpen) panel.hidden = true; }, 300);
+    }
+    launch.addEventListener('click', open);
+    launch.addEventListener('pointerenter', ensureLocal, { once: true });
+    $('[data-ai-close]', panel).addEventListener('click', close);
+    $('[data-ai-reset]', panel).addEventListener('click', reset);
+    form.addEventListener('submit', function (e) { e.preventDefault(); var v = input.value; input.value = ''; input.style.height = ''; ask(v); });
+    input.addEventListener('input', function () { syncSend(); input.style.height = 'auto'; input.style.height = Math.min(110, input.scrollHeight) + 'px'; });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit')); } });
+    panel.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-ai-jump], [data-ai-book]');
+      if (!a) return;
+      e.preventDefault(); close(); cvOff();
+      var t = document.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior: 'smooth' });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen) { close(); launch.focus(); } });
+    $$('[data-ask-ai]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); open(); }); });
+  }
+
+  /* ---------------------------------------------------------- loan partners: a clean name tile if a logo file is missing */
+  function initLoans() {
+    $$('.loan-logo img').forEach(function (img) {
+      function swap() {
+        var name = img.getAttribute('alt') || '';
+        var span = document.createElement('span');
+        span.className = 'loan-word';
+        span.textContent = name;
+        img.replaceWith(span);
+      }
+      if (img.complete && img.naturalWidth === 0) swap(); else img.addEventListener('error', swap);
+    });
+  }
+
+  /* ---------------------------------------------------------- hero video: poster first, right-sized clip after load, paused off-screen */
+  function initHeroVideo() {
+    var v = $('[data-hero-video]');
+    if (!v) return;
+    var c = navigator.connection || {};
+    if (REDUCED || c.saveData || /(^|-)2g$/.test(c.effectiveType || '')) return;   // the poster stays: no data spent
+    var small = Math.min(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1) < 1100 || /3g$/.test(c.effectiveType || '');
+    var src = v.getAttribute(small ? 'data-sd' : 'data-hd');
+    var started = false, visible = true;
+    function start() {
+      if (started) return; started = true;
+      v.src = src; v.load();
+      var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+    }
+    function go() { (window.requestIdleCallback || function (f) { setTimeout(f, 200); })(start, { timeout: 1500 }); }
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+    onVisible(v, function (vis) {
+      visible = vis;
+      if (!started) return;
+      if (vis) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } else v.pause();
+    });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) v.pause(); else if (visible && started) v.play().catch(function () {}); });
+  }
+
+  /* ---------------------------------------------------------- quality governor: keep scrolling smooth on slower devices */
+  // Watches real frame times while the visitor scrolls. If this device can't hold ~50fps with the
+  // full effects, it switches to "lite" (static background drift, no backdrop blur, slower canvases)
+  // for the rest of the visit. Fast devices never notice it exists.
+  function initGovernor() {
+    var root = document.documentElement;
+    try { if (sessionStorage.getItem('tc-lite') === '1') { root.classList.add('lite'); return; } } catch (e) {}
+    if (REDUCED) return;
+    var samples = [], last = 0, watching = false, done = false, idle = 0;
+    function frame(t) {
+      if (!watching) return;
+      if (last) samples.push(t - last);
+      last = t;
+      if (samples.length >= 90) { decide(); return; }
+      requestAnimationFrame(frame);
+    }
+    function decide() {
+      watching = false; done = true;
+      var sorted = samples.slice().sort(function (a, b) { return a - b; });
+      var median = sorted[Math.floor(sorted.length / 2)], p90 = sorted[Math.floor(sorted.length * .9)];
+      if (median > 20 || p90 > 34) {
+        root.classList.add('lite');
+        try { sessionStorage.setItem('tc-lite', '1'); } catch (e) {}
+      }
+    }
+    window.addEventListener('scroll', function () {
+      if (done) return;
+      clearTimeout(idle);
+      if (!watching) { watching = true; last = 0; requestAnimationFrame(frame); }
+      idle = setTimeout(function () { watching = false; samples = samples.slice(0, -2); }, 200);   // only measure while moving
+    }, { passive: true });
+  }
+
+  /* ---------------------------------------------------------- anchors + content-visibility */
+  // Far-down sections skip rendering until near the screen (content-visibility), so their height
+  // is an estimate until first shown. Before any in-page jump, render them for real so the
+  // browser scrolls to the exact spot; switch skipping back on once the scroll has finished.
+  var cvTimer = 0;
+  function cvOff() {
+    var root = document.documentElement;
+    root.classList.add('cv-off');
+    void document.body.offsetHeight;
+    clearTimeout(cvTimer);
+    cvTimer = setTimeout(function () { root.classList.remove('cv-off'); }, 1600);
+  }
+  function initAnchors() {
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (a && a.getAttribute('href').length > 1) cvOff();
+    }, true);
+    if (location.hash) cvOff();
+  }
+
+  /* ---------------------------------------------------------- phones: bottom action bar */
+  function initScrollUi() {
+    var hero = $('section.hero'), contact = $('#contact'), bar = $('[data-mbar]'), foot = $('.footer');
+    if (!hero) return;
+    var ticking = false, b = document.body;
+    function update() {
+      ticking = false;
+      var past = hero.getBoundingClientRect().bottom < 80;
+      var near = (contact && contact.getBoundingClientRect().top < innerHeight * .75 && contact.getBoundingClientRect().bottom > 0) || (foot && foot.getBoundingClientRect().top < innerHeight);
+      b.classList.toggle('past-hero', past);
+      var on = past && !near;
+      b.classList.toggle('mbar-on', on);
+      if (bar) bar.classList.toggle('is-on', on);
+    }
+    update();
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    window.addEventListener('resize', update);
+  }
+
   function initYear() { $$('[data-year]').forEach(function (el) { el.textContent = String(new Date().getFullYear()); }); }
 
   function init() {
     initNav(); initReveal(); initCounters(); initRipple(); initParallax();
     initStage(); initDots(); initWipe();
-    initTide(); initBottles(); initFit(); initSpotlight(); initDeck(); initDesk(); initCanvases(); initForms(); initYear();
+    initTide(); initBottles(); initFit(); initSpotlight(); initDeck(); initDesk(); initWire(); initAI(); initLoans(); initHeroVideo(); initGovernor(); initAnchors(); initScrollUi(); initCanvases(); initForms(); initYear();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
