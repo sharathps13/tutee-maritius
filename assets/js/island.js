@@ -1491,7 +1491,7 @@
 
   /* ---------------------------------------------------------- phones: bottom action bar */
   function initScrollUi() {
-    var hero = $('section.hero'), contact = $('#contact'), bar = $('[data-mbar]'), foot = $('.footer');
+    var hero = $('section.hero'), contact = $('#contact'), bar = $('[data-mbar]'), foot = $('.tcf') || $('.footer');
     if (!hero) return;
     var ticking = false, b = document.body;
     function update() {

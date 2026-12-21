@@ -1,0 +1,136 @@
+/* ==========================================================================
+   Tutee Connect footer — the same design as the Singapore page's footer
+   (sgtutee.netlify.app, light theme), scoped to .tcf so it can't clash with
+   this page's own classes. Brand logo, three stats, Explore links with icons,
+   Destinations with flags, and the Talk to us contact cards.
+   ========================================================================== */
+/* the leave card's heading font (Fraunces, SIL Open Font License); fetched only when that card opens */
+@font-face { font-family: "Fraunces"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../fonts/fraunces-opsz-latin.woff2") format("woff2"); }
+
+.tcf {
+  --tcf-ink: #0F2930; --tcf-muted: #45585C; --tcf-line: rgba(15, 62, 72, .14);
+  --tcf-red: #D92B3A; --tcf-red-h: rgb(200, 32, 47); --tcf-ease: cubic-bezier(.16, 1, .3, 1);
+  --tcf-gutter: clamp(16px, 4vw, 28px);
+  position: relative; background: rgb(230, 238, 241); color: var(--tcf-ink);
+  font-family: "Quicksand", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5;
+}
+.tcf *, .tcf *::before, .tcf *::after { box-sizing: border-box; }
+.tcf .f-main { padding-block: 20px 0; color: var(--tcf-muted);
+  background: radial-gradient(900px 420px at 100% 0, rgba(217, 43, 58, .07), transparent 70%), linear-gradient(rgb(244, 246, 248), rgb(238, 241, 244)); }
+.tcf .tcf-wrap { width: 100%; max-width: 1256px; margin-inline: auto; padding-inline: var(--tcf-gutter); }
+
+/* columns */
+.tcf .f-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .8fr) minmax(0, 1.1fr) minmax(270px, 1.15fr); gap: 32px; padding-block: 40px; }
+.tcf h4 { font-family: inherit; margin: 0; }
+.tcf p { margin: 0; }
+.tcf .f-cols ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 15px; }
+.tcf .f-cols a { color: var(--tcf-ink); text-decoration: none; }
+
+/* brand */
+.tcf .f-brand .logo-card { display: inline-block; margin: -10px 0 0 -14px; padding: 10px 14px; border-radius: 16px; background: transparent; }
+.tcf .f-brand .logo-card img { display: block; height: 77px; width: auto; max-width: none; image-rendering: auto; }
+.tcf .f-brand p { margin-top: 14px; max-width: 34ch; font-size: 15px; line-height: 1.55; color: var(--tcf-muted); }
+.tcf .f-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; margin-top: 20px; }
+.tcf .f-stats > div { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; padding: 0 18px; border-left: 1px solid var(--tcf-line); }
+.tcf .f-stats > div:first-child { border-left: 0; padding-left: 0; }
+.tcf .f-stats svg { width: 26px; height: 26px; color: var(--tcf-red); margin-bottom: 6px; }
+.tcf .f-stats b { font-size: 17px; font-weight: 800; color: var(--tcf-ink); line-height: 1.15; white-space: nowrap; }
+.tcf .f-stats span { font-size: 11.5px; line-height: 1.3; color: var(--tcf-muted); white-space: nowrap; }
+
+/* column headings with their icon tiles */
+.tcf .f-cols h4 { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--tcf-red-h);
+  padding-bottom: 10px; border-bottom: 1px solid rgba(200, 32, 47, .3); margin-bottom: 12px; }
+.tcf .f-cols h4::before { content: ""; flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px; background: center / 14px auto no-repeat rgba(217, 43, 58, .1); }
+.tcf .f-explore h4::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D92B3A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1.5'/%3E%3C/svg%3E"); }
+.tcf .f-dest h4::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D92B3A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'/%3E%3C/svg%3E"); }
+.tcf .f-talk h4::before { background-color: rgb(217, 43, 58); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z'/%3E%3C/svg%3E"); }
+
+/* Explore: icon, label, chevron */
+.tcf .f-explore ul { gap: 0; }
+.tcf .f-explore li { border-bottom: 1px solid var(--tcf-line); }
+.tcf .f-explore li:last-child { border-bottom: 0; }
+.tcf .f-explore li a { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 14.5px; font-weight: 500; color: var(--tcf-ink); text-decoration: none; }
+.tcf .f-explore li a::before { content: ""; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 7px; background: center / 13px auto no-repeat rgba(217, 43, 58, .08); }
+.tcf .f-explore li a::after { content: ""; margin-left: auto; flex: 0 0 auto; width: 14px; height: 14px; transition: transform .2s;
+  background: center / 14px auto no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23889' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E"); }
+.tcf .f-explore li a:hover { color: var(--tcf-red-h); }
+.tcf .f-explore li a:hover::after { transform: translateX(3px); }
+.tcf .f-explore li:nth-child(1) a::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D92B3A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3C/svg%3E"); }
+.tcf .f-explore li:nth-child(2) a::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D92B3A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1'/%3E%3C/svg%3E"); }
+.tcf .f-explore li:nth-child(3) a::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D92B3A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 10 12 5 2 10l10 5 10-5Z'/%3E%3Cpath d='M6 12v5c3 3 9 3 12 0v-5'/%3E%3C/svg%3E"); }
+.tcf .f-explore li:nth-child(4) a::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D92B3A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3'/%3E%3C/svg%3E"); }
+.tcf .f-explore li:nth-child(5) a::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D92B3A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='12' cy='6' rx='8' ry='3'/%3E%3Cpath d='M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6'/%3E%3C/svg%3E"); }
+.tcf .f-explore li:nth-child(6) a::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D92B3A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='3' width='14' height='18' rx='2'/%3E%3Cpath d='M9 8h6M9 12h6M9 16h3'/%3E%3C/svg%3E"); }
+.tcf .f-explore li:nth-child(7) a::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D92B3A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01'/%3E%3C/svg%3E"); }
+
+/* Destinations: flag pills, two per row */
+.tcf .dest { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.tcf .dest > * { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 11px 4px 5px; border-radius: 999px; border: 1px solid rgba(15, 62, 72, .1);
+  background: #fff; box-shadow: rgba(8, 28, 36, .4) 0 4px 12px -8px; color: var(--tcf-ink); font-size: 12.5px; font-weight: 700; text-decoration: none; line-height: 1.5; }
+.tcf .dest > ::before { content: ""; flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; background: center / cover no-repeat; box-shadow: rgba(0, 0, 0, .08) 0 0 0 1px; }
+.tcf .dest > .on { background: rgb(217, 43, 58); border-color: rgb(217, 43, 58); color: #fff; }
+.tcf .dest .fl-mu::before { background-image: url("../img/flags/mu.svg"); }
+.tcf .dest .fl-us::before { background-image: url("../img/flags/us.svg"); }
+.tcf .dest .fl-gb::before { background-image: url("../img/flags/gb.svg"); }
+.tcf .dest .fl-ca::before { background-image: url("../img/flags/ca.svg"); }
+.tcf .dest .fl-au::before { background-image: url("../img/flags/au.svg"); }
+.tcf .dest .fl-nz::before { background-image: url("../img/flags/nz.svg"); }
+.tcf .dest .fl-ie::before { background-image: url("../img/flags/ie.svg"); }
+.tcf .dest .fl-de::before { background-image: url("../img/flags/de.svg"); }
+.tcf .dest .fl-fr::before { background-image: url("../img/flags/fr.svg"); }
+.tcf .dest .fl-fi::before { background-image: url("../img/flags/fi.svg"); }
+.tcf .dest .fl-pl::before { background-image: url("../img/flags/pl.svg"); }
+.tcf .dest .fl-my::before { background-image: url("../img/flags/my.svg"); }
+.tcf .dest .fl-ae::before { background-image: url("../img/flags/ae.svg"); }
+.tcf .dest .fl-sg::before { background-image: url("../img/flags/sg.svg"); }
+@media (hover: hover) and (pointer: fine) {
+  .tcf .dest > * { transition: background .2s, color .2s, border-color .2s, transform .2s; }
+  .tcf .dest > a:not(.on):hover, .tcf .dest > a:not(.on):focus-visible { border-color: rgba(217, 43, 58, .5); transform: translateY(-2px); }
+}
+
+/* Talk to us: grouped white cards */
+.tcf .f-cols ul.contact { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; }
+.tcf .contact li { display: flex; align-items: center; gap: 12px; }
+.tcf .contact li:not(.c-note) { column-gap: 10px; padding: 8px 12px; background: #fff; border: solid rgba(15, 62, 72, .08); border-width: 0 1px 1px; }
+.tcf .contact li:nth-child(1), .tcf .contact li:nth-child(4), .tcf .contact li:nth-child(6) { border-top-width: 1px; border-radius: 16px 16px 0 0; }
+.tcf .contact li:nth-child(3), .tcf .contact li:nth-child(5), .tcf .contact li:nth-child(7) { border-radius: 0 0 16px 16px; margin-bottom: 10px; box-shadow: rgba(8, 28, 36, .5) 0 16px 24px -20px; }
+.tcf .contact .c-ic { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: rgba(217, 43, 58, .08); color: var(--tcf-red); }
+.tcf .contact .c-ic svg { width: 16px; height: 16px; margin: 0; }
+.tcf .contact li:first-child .c-ic { background: rgba(37, 211, 102, .14); }
+.tcf .contact li:first-child .c-ic svg { color: rgb(31, 168, 85); }
+.tcf .contact .c-tx { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.tcf .contact .c-tx small { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .65; }
+.tcf .contact .c-tx a, .tcf .contact .c-tx > span { font-size: 14px; font-weight: 700; color: var(--tcf-ink); white-space: nowrap; }
+.tcf .contact .c-tx > span { white-space: normal; line-height: 1.3; font-style: normal; }
+.tcf .contact .c-tx a:hover { color: var(--tcf-red-h); }
+.tcf .contact li.c-note { display: inline-flex; width: fit-content; gap: 10px; padding: 6px 14px 6px 10px; border-radius: 999px; background: rgba(15, 62, 72, .05); font-size: 12.5px; font-style: italic; color: var(--tcf-muted); }
+.tcf .contact li.c-note svg { width: 16px; height: 16px; flex: 0 0 auto; }
+
+/* bottom line */
+.tcf .f-bottom { border-top: 1px solid var(--tcf-line); padding-block: 20px 28px; display: grid; gap: 10px; font-size: 13px; color: var(--tcf-muted); }
+.tcf .f-bottom .f-row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.tcf .f-legal { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; margin-left: 12px; }
+.tcf .f-legal a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.tcf .f-legal a:hover { opacity: .8; }
+.tcf a:focus-visible { outline: 2px solid var(--tcf-red); outline-offset: 2px; border-radius: 6px; }
+
+@media (min-width: 1001px) { .tcf .f-cols { grid-template-columns: minmax(0, 1.5fr) minmax(0, .85fr) minmax(0, 1.1fr) minmax(270px, 1.15fr); } }
+@media (max-width: 1000px) { .tcf .f-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; } }
+@media (max-width: 640px) {
+  .tcf .f-cols { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 24px 26px; }
+  .tcf .f-explore { display: none; }
+  .tcf .f-brand .logo-card { margin-left: 0; padding: 0; }
+  .tcf .f-brand .logo-card img { height: 64px; }
+  .tcf .f-brand p { font-size: 14.5px; }
+  .tcf .f-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 18px; }
+  .tcf .f-stats > div { padding: 0 10px; }
+  .tcf .f-stats b { font-size: 16px; }
+  .tcf .f-stats span { font-size: 11px; white-space: normal; }
+  .tcf .dest { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tcf .dest > * { justify-content: flex-start; min-height: 34px; padding: 4px 8px 4px 5px; font-size: 12px; white-space: nowrap; }
+  .tcf .f-bottom { gap: 8px; padding-block: 18px 24px; font-size: 12.5px; line-height: 1.55; }
+  .tcf .f-bottom .f-row { display: grid; gap: 6px; }
+  .tcf .f-bottom p { font-size: 11.5px; }
+  .tcf .f-legal { margin-left: 0; }
+  .tcf { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+}

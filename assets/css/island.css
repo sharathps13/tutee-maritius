@@ -909,13 +909,14 @@ mark.scribble::after { content: ""; position: absolute; left: -.06em; right: -.0
 
 /* ------------------------------------------------------------ performance */
 /* Sections far below the fold skip layout and paint until they approach the screen. */
-.home #reviews, .home #faq, .home #loans, .home #contact, .home .footer { content-visibility: auto; }
+.home #reviews, .home #faq, .home #loans, .home #contact, .home .footer, .home .tcf { content-visibility: auto; }
 .home #reviews { contain-intrinsic-size: auto 1300px; }
 .home #faq { contain-intrinsic-size: auto 900px; }
 .home #loans { contain-intrinsic-size: auto 420px; }
 .home #contact { contain-intrinsic-size: auto 900px; }
 .home .footer { contain-intrinsic-size: auto 420px; }
-.cv-off .home #reviews, .cv-off .home #faq, .cv-off .home #loans, .cv-off .home #contact, .cv-off .home .footer { content-visibility: visible; }
+.cv-off .home #reviews, .cv-off .home #faq, .cv-off .home #loans, .cv-off .home #contact, .cv-off .home .footer, .cv-off .home .tcf { content-visibility: visible; }
+.home .tcf { contain-intrinsic-size: auto 720px; }
 /* Phones: lighter glass (backdrop blur is the costliest effect on mobile GPUs). */
 @media (max-width: 760px) {
   .nav.scrolled .nav-inner, .ai-launch, .ai-panel { -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); }
@@ -1389,7 +1390,7 @@ mark.scribble::after { content: ""; position: absolute; left: -.06em; right: -.0
 @media (max-width: 640px) {
   .home main > section.section { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 70px 0 74px !important; box-sizing: border-box; }
   .home main > section.section > .wrap { width: calc(100% - 32px); }
-  .home main > section.hero, .home main > section.section, .home .footer { scroll-snap-align: start; }
+  .home main > section.hero, .home main > section.section, .home .footer, .home .tcf { scroll-snap-align: start; }
   .split-head { margin-bottom: .9rem; }
   .split-head h2, .deck-side h2, .reg-copy h2 { font-size: clamp(1.55rem, 7.4vw, 2rem); }
   .split-head p { display: none; }
