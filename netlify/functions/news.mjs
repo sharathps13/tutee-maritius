@@ -137,9 +137,44 @@ export function merge(lists) {
   return list;
 }
 
+// Netlify sends every spelling of the path in `config` (below) to this function:
+// /API/news, /api/news/ and /api/%6Eews all arrive here, and Netlify doesn't
+// document whether they share the rate-limit count with /api/news. The page only
+// ever uses the exact path, so any other spelling gets a 404 before any feed is
+// fetched. A path that isn't a spelling of /api/news at all is let through
+// unchanged.
+const OWN_PATH = '/api/news';
+export function isOtherSpelling(reqUrl) {
+  let path;
+  try { path = new URL(reqUrl).pathname; } catch { return false; }
+  if (path === OWN_PATH) return false;
+  let decoded = path;
+  try { decoded = decodeURIComponent(path); } catch { /* malformed escape: compare as is */ }
+  return decoded.toLowerCase().replace(/\/{2,}/g, '/').replace(/\/+$/, '') === OWN_PATH;
+}
+
+// ?d= is the Mauritius date the page asks for (YYYY-MM-DD, from island.js). Each
+// distinct value is its own CDN cache entry (Netlify-Vary below), and a cache miss
+// fetches six feeds, so only today's date in Mauritius, give or take a day for a
+// skewed clock, is accepted. Anything else, including a second d=, is refused
+// before any feed is fetched; the page then shows its built-in notes. A request
+// without ?d= works as before.
+export function dayIsAcceptable(values, now = Date.now()) {
+  if (values.length === 0) return true;
+  if (values.length > 1) return false;
+  const d = values[0];
+  if (d === '') return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const mu = now + 4 * 3600e3;                       // Mauritius is UTC+4 all year, no DST
+  return [-1, 0, 1].some((k) => new Date(mu + k * 864e5).toISOString().slice(0, 10) === d);
+}
+
 export default async function (req) {
+  if (isOtherSpelling(req.url)) return new Response(JSON.stringify({ error: 'not_found' }), { status: 404, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
-  const day = (new URL(req.url).searchParams.get('d') || '').slice(0, 10);
+  const ds = new URL(req.url).searchParams.getAll('d');
+  if (!dayIsAcceptable(ds)) return new Response(JSON.stringify({ error: 'bad_day' }), { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+  const day = ds[0] || '';
   const items = merge(await Promise.all(FEEDS.map(fetchFeed)));
   return new Response(JSON.stringify({ updated: new Date().toISOString(), day, items }), {
     status: 200,
@@ -153,4 +188,13 @@ export default async function (req) {
   });
 }
 
-export const config = { path: '/api/news' };
+// rateLimit: at most 60 requests a minute per visitor (Netlify answers 429 above
+// that; the page falls back to its built-in notes). A real visitor makes one
+// request per page view. Since ?d= is limited to three dates (above), the CDN
+// answers almost every request from its cache, so of this site's three rules this
+// is the one to drop if the Netlify plan allows only two. Netlify validates the
+// rule at the end of each deploy; an invalid rule doesn't fail the deploy.
+export const config = {
+  path: '/api/news',
+  rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+};

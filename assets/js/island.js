@@ -7,7 +7,14 @@
   'use strict';
   var doc = document.documentElement;
   doc.classList.remove('no-js');
-  var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  var REDUCED = !!(MOTION && MOTION.matches);
+  // the setting can also be switched on while the page is open (videos stop then)
+  function onMotionReduce(cb) {
+    if (!MOTION) return;
+    var h = function (e) { if (e.matches) cb(); };
+    if (MOTION.addEventListener) MOTION.addEventListener('change', h); else if (MOTION.addListener) MOTION.addListener(h);
+  }
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -43,14 +50,15 @@
         document.documentElement.classList.add('menu-open');
         var first = $('.drawer-links a', drawer); if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 320);
       };
-      var closeD = function () {
+      var closeD = function (restore) {
         if (!drawer.classList.contains('is-open')) return;
         drawer.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false');
         document.documentElement.classList.remove('menu-open');
+        if (restore === true) toggle.focus({ preventScroll: true });   // Esc, × or the backdrop: focus goes back to the menu button
       };
       toggle.addEventListener('click', openD);
-      $$('[data-menu-close], a, button[data-ask-ai]', drawer).forEach(function (b) { b.addEventListener('click', function () { closeD(); if (b.matches('a[href^="#"]')) cvOff(); }); });
-      window.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeD(); });
+      $$('[data-menu-close], a, button[data-ask-ai]', drawer).forEach(function (b) { b.addEventListener('click', function () { closeD(b.hasAttribute('data-menu-close')); if (b.matches('a[href^="#"]')) cvOff(); }); });
+      window.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeD(true); });
       window.addEventListener('resize', function () { if (window.innerWidth > 860) closeD(); });
     } else if (toggle) {
       // directory page: the simple drop-down menu
@@ -59,9 +67,11 @@
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
       });
+      var shut = function () { nav.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'Open menu'); };
       $$('[data-nav-links] a').forEach(function (a) {
-        a.addEventListener('click', function () { nav.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); });
+        a.addEventListener('click', shut);
       });
+      window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('open')) { shut(); toggle.focus(); } });
     }
   }
 
@@ -158,7 +168,7 @@
       field.classList.add('has-up');
       flag.classList.remove('on');
       fNum.textContent = 'Signal ' + (i + 1) + ' of ' + buoys.length;
-      fTitle.textContent = b.getAttribute('data-title');
+      fTitle.textContent = b.getAttribute('data-title'); fTitle.hidden = false;   // hidden until it has text: no empty heading
       fText.textContent = b.getAttribute('data-text');
       void flag.offsetWidth;
       place(i);
@@ -305,7 +315,7 @@
     var shown = 0;
     function esc(t) { return t.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
     function pick(c) {
-      chips.forEach(function (x) { x.classList.toggle('on', x === c); });
+      chips.forEach(function (x) { x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', x === c ? 'true' : 'false'); });
       var n = +c.getAttribute('data-n'), list = JSON.parse(c.getAttribute('data-names')), subj = c.getAttribute('data-subject');
       var from = shown, t0 = performance.now();
       (function step(now) { var t = REDUCED ? 1 : Math.min(1, (now - t0) / 500); shown = Math.round(from + (n - from) * t); count.textContent = shown; if (t < 1) requestAnimationFrame(step); })(t0);
@@ -322,29 +332,81 @@
 
   /* ---------------------------------------------------------- 05 reviews: spotlight + drifting notes */
   function initSpotlight() {
-    var spot = $('[data-spotlight]');
-    if (!spot) return;
-    var notes = [], seen = {};
-    $$('.lantern').forEach(function (l) { var k = l.getAttribute('data-r'); if (!seen[k]) { seen[k] = 1; notes[+k] = l; } });
-    var q = $('[data-spot-quote]', spot), nm = $('[data-spot-name]', spot), role = $('[data-spot-role]', spot), av = $('[data-spot-av]', spot), count = $('[data-spot-count]', spot);
-    var cur = 0, timer = 0, n = notes.length;
+    // Student stories: real Google reviews through the shared TCReviews component (assets/js/tc-reviews.js).
+    // The spotlight shows one review at a time; the drifting lanterns list every review. Nothing is hardcoded.
+    var section = $('[data-tc-reviews]'), spot = $('[data-spotlight]');
+    if (!section || !spot || !window.TCReviews) return;
+    var T = window.TCReviews, body = $('[data-spot-body]', spot), nav = $('[data-spot-nav]', spot), count = $('[data-spot-count]', spot);
+    var drift = $('[data-tcr-drift]', section), track = $('[data-drift-track]', section);
+    var R = [], cur = 0, timer = 0, inView = false, hover = false, kbFocus = false, opened = false;
     function pad(x) { return (x < 10 ? '0' : '') + x; }
-    function show(i) {
-      cur = (i + n) % n;
-      var l = notes[cur];
-      spot.classList.add('swap');
-      setTimeout(function () {
-        q.textContent = l.getAttribute('data-q'); nm.textContent = l.getAttribute('data-n');
-        role.textContent = l.getAttribute('data-role'); av.textContent = l.getAttribute('data-i');
-        count.textContent = pad(cur + 1) + ' / ' + pad(n);
-        spot.classList.remove('swap');
-      }, REDUCED ? 0 : 320);
+    function draw() {
+      var r = R[cur];
+      body.innerHTML = '<blockquote class="spot-quote">' + T.text(r, 'spot-text') + '</blockquote>' +
+        '<div class="spot-who">' + T.avatar(r, 'spot-av') + '<span class="spot-meta">' + T.name(r) +
+          '<small>' + T.stars(r.rating, 'Rated') + T.when(r) + '</small></span></div>' +
+        '<p class="spot-src">' + T.link(r, 'Read this review on Google Maps') + '</p>';
+      opened = false;
+      T.clamp($('#spot-text', body), innerWidth < 641 ? 5 : 6);
+      if (count) count.textContent = pad(cur + 1) + ' / ' + pad(R.length);
     }
-    function auto() { clearInterval(timer); if (!REDUCED) timer = setInterval(function () { show(cur + 1); }, 6500); }
-    $('[data-spot-prev]', spot).addEventListener('click', function () { show(cur - 1); auto(); });
-    $('[data-spot-next]', spot).addEventListener('click', function () { show(cur + 1); auto(); });
-    document.addEventListener('click', function (e) { var l = e.target.closest && e.target.closest('.lantern'); if (l) { show(+l.getAttribute('data-r')); auto(); spot.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' }); } });
-    onVisible(spot, function (v) { if (v) auto(); else clearInterval(timer); });
+    function show(i) {
+      cur = (i + R.length) % R.length;
+      spot.classList.add('swap');
+      setTimeout(function () { draw(); spot.classList.remove('swap'); }, REDUCED ? 0 : 320);
+    }
+    // Auto-advance is not announced (aria-live off); a visitor's own prev / next / note click is.
+    // WCAG 2.2.2: a mouse resting on it, keyboard focus inside it, or an opened "Read more" holds the rotation.
+    function auto() { clearInterval(timer); if (R.length > 1 && !REDUCED && inView && !hover && !kbFocus && !opened) timer = setInterval(function () { body.setAttribute('aria-live', 'off'); show(cur + 1); }, 8000); }
+    function pick(i) { body.setAttribute('aria-live', 'polite'); show(i); auto(); }
+    $('[data-spot-prev]', spot).addEventListener('click', function () { pick(cur - 1); });
+    $('[data-spot-next]', spot).addEventListener('click', function () { pick(cur + 1); });
+    spot.addEventListener('tcr-toggle', function (e) { opened = !!(e.detail && e.detail.open); auto(); });
+    spot.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hover = true; auto(); } });
+    spot.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hover = false; auto(); } });
+    spot.addEventListener('focusin', function (e) { var kb = true; try { kb = e.target.matches(':focus-visible'); } catch (err) { /* older browser */ } if (kb) { kbFocus = true; auto(); } });
+    spot.addEventListener('focusout', function (e) { if (!spot.contains(e.relatedTarget)) { kbFocus = false; auto(); } });
+    onVisible(spot, function (v) { inView = v; auto(); });
+
+    function lantern(r, i, hidden) {
+      return '<figure class="lantern l' + (i % 3) + '" data-r="' + i + '"' + (hidden ? ' aria-hidden="true"' : '') + '>' +
+        '<span class="lantern-top">' + T.stars(r.rating, 'Rated') + T.when(r) + '</span>' +
+        '<blockquote>' + T.esc(r.text) + '</blockquote>' +
+        '<figcaption>' + T.avatar(r, 'spot-av') + '<b>' + T.esc(r.author) + '</b>' +
+        (hidden ? '' : '<button type="button" class="lantern-open" data-r="' + i + '">Read in full<span class="sr-only"> (review by ' + T.esc(r.author) + ')</span></button>') + '</figcaption></figure>';
+    }
+    function fitDrift() {
+      // all notes fit on screen: stand still and centre them; otherwise drift, with a second (hidden) copy for the loop
+      if (!drift || drift.hidden) return;
+      track.innerHTML = R.map(function (r, i) { return lantern(r, i); }).join('');
+      var fits = track.scrollWidth <= drift.clientWidth - 40;
+      drift.classList.toggle('still', fits);
+      if (!fits && !REDUCED) track.insertAdjacentHTML('beforeend', R.map(function (r, i) { return lantern(r, i, true); }).join(''));
+    }
+    if (track) track.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.lantern-open'); if (!b) return;
+      pick(+b.getAttribute('data-r')); spot.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
+    });
+
+    // ask Google only when the section is about to come into view (one request per page view at most)
+    var started = false;
+    function start() { if (started) return; started = true; T.mount(section, {
+      render: function (d) {
+        R = d.reviews;
+        spot.hidden = false;
+        nav.hidden = R.length < 2;                      // one review: no arrows to page through
+        draw();
+        if (drift) { drift.hidden = R.length < 2; fitDrift(); }
+        auto();
+        var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { draw(); fitDrift(); }, 200); });
+      },
+      empty: function () { spot.hidden = true; if (drift) drift.hidden = true; }
+    }); }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { io.disconnect(); start(); } }, { rootMargin: '1200px 0px' });
+      io.observe(section);
+    } else start();
+    if (location.hash === '#reviews') start();
   }
 
   /* ---------------------------------------------------------- 06 FAQ: a deck of question cards */
@@ -362,7 +424,7 @@
         c.setAttribute('aria-hidden', k === 0 ? 'false' : 'true');
         if (k !== 0) c.classList.remove('flipped');
       });
-      list.forEach(function (b, i) { b.classList.toggle('on', i === top); });
+      list.forEach(function (b, i) { b.classList.toggle('on', i === top); if (i === top) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     }
     function go(i, dir) {
       var leaving = cards[top];
@@ -381,7 +443,7 @@
 
     // tap to flip, swipe to deal the next card
     var sx = 0, sy = 0, dx = 0, down = false, moved = false;
-    deck.addEventListener('pointerdown', function (e) { var c = e.target.closest('.qcard'); if (c !== cards[top]) return; down = true; moved = false; sx = e.clientX; sy = e.clientY; dx = 0; c.classList.add('dragging'); });
+    deck.addEventListener('pointerdown', function (e) { if (e.target.closest('[data-qc-link]')) return; var c = e.target.closest('.qcard'); if (c !== cards[top]) return; down = true; moved = false; sx = e.clientX; sy = e.clientY; dx = 0; c.classList.add('dragging'); });
     window.addEventListener('pointermove', function (e) {
       if (!down) return;
       dx = e.clientX - sx;
@@ -399,7 +461,7 @@
     deck.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowRight') { go(top + 1, 1); e.preventDefault(); }
       if (e.key === 'ArrowLeft') { go(top - 1, -1); e.preventDefault(); }
-      if (e.key === 'Enter' || e.key === ' ') { flip(); e.preventDefault(); }
+      if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('[data-qc-link]'))) { flip(); e.preventDefault(); }
     });
     layout();
   }
@@ -446,15 +508,17 @@
     form.addEventListener('change', check);
     form.addEventListener('reset', function () { setTimeout(check, 0); });
     $('[data-desk-again]', form).addEventListener('click', function () {
+      var fields = $('.desk-fields', form); if (fields) fields.inert = false;
       form.reset(); form.classList.remove('sent');
       setTimeout(function () { name.focus({ preventScroll: true }); }, 500);
     });
     // the Mauritius clip only plays while the desk is on screen
     var vid = $('[data-desk-video]', form);
     if (vid && !REDUCED) onVisible(form, function (v) {
-      if (v) { if (vid.preload === 'none') { vid.preload = 'auto'; vid.load(); } var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      if (v && !(MOTION && MOTION.matches)) { if (vid.preload === 'none') { vid.preload = 'auto'; vid.load(); } var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); }
       else vid.pause();
     }, { rootMargin: '200px 0px' });
+    if (vid) onMotionReduce(function () { vid.pause(); });
     check();
   }
 
@@ -982,14 +1046,26 @@
           if (state === 'error' && msg) { var t = $('[data-form-error-text]', errBox) || errBox; t.textContent = msg; }
         }
       }
+      // the field an error is about: aria-invalid + aria-describedby (the error box), no visual change
+      function flag(field) {
+        $$('[aria-invalid]', form).forEach(function (x) { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); });
+        var el = field && form.elements[field];
+        if (el && el.setAttribute) { el.setAttribute('aria-invalid', 'true'); if (errBox && errBox.id) el.setAttribute('aria-describedby', errBox.id); }
+      }
+      // desk form: the confirmation replaces the fields, so focus moves onto it (read out, and Enter can't re-send)
+      function landDone() {
+        var dd = $('[data-desk-done]', form), fields = $('.desk-fields', form);
+        if (dd) dd.focus({ preventScroll: true });
+        if (fields) fields.inert = true;
+      }
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        status('idle');
+        status('idle'); flag(null);
         var data = {};
         new FormData(form).forEach(function (v, k) { data[k] = v; });
-        if (String(data.name || '').trim().length < 2) { status('error', 'Please enter your full name.'); return; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email || '')) { status('error', 'Please enter a valid email address.'); return; }
-        if (!/^[0-9]{7,15}$/.test(String(data.phone_number || '').replace(/\D/g, ''))) { status('error', 'Please enter a valid phone number (7-15 digits).'); return; }
+        if (String(data.name || '').trim().length < 2) { flag('name'); status('error', 'Please enter your full name.'); return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email || '')) { flag('email'); status('error', 'Please enter a valid email address.'); return; }
+        if (!/^[0-9]{7,15}$/.test(String(data.phone_number || '').replace(/\D/g, ''))) { flag('phone_number'); status('error', 'Please enter a valid phone number (7-15 digits).'); return; }
         data.phone = (data.country_code || '') + ' ' + (data.phone_number || '');
         delete data.country_code; delete data.phone_number;
         data.page = enquiryPage();
@@ -997,7 +1073,7 @@
         fetch(ENQUIRY_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) })
           .then(function (r) { return r.json().catch(function () { return { success: false }; }); })
           .then(function (res) {
-            if (res && res.success) { if (form.hasAttribute('data-desk')) { var de = $('[data-desk-email]', form); if (de) de.textContent = data.email ? ' at ' + data.email : ''; form.classList.add('sent'); } else { status('success'); form.reset(); setTimeout(function () { status('idle'); }, 6000); } }
+            if (res && res.success) { if (form.hasAttribute('data-desk')) { var de = $('[data-desk-email]', form); if (de) de.textContent = data.email ? ' at ' + data.email : ''; form.classList.add('sent'); landDone(); } else { status('success'); form.reset(); setTimeout(function () { status('idle'); }, 6000); } }
             else status('error', (res && res.message) || 'Something went wrong. Please try again.');
           })
           .catch(function () { status('error', 'Network error. Please check your connection and try again.'); })
@@ -1043,7 +1119,7 @@
     reader.setAttribute('role', 'dialog'); reader.setAttribute('aria-modal', 'true'); reader.setAttribute('aria-label', 'Story');
     reader.innerHTML = '<div class="wr-back" data-wr-close></div><article class="wr-card" tabindex="-1">' +
       '<div class="wr-media"><img alt="" width="480" height="300" data-wr-img><span class="wire-tag" data-wr-tag></span></div>' +
-      '<div class="wr-body"><span class="wr-meta" data-wr-meta></span><h3 data-wr-title></h3><div class="wr-text" data-wr-text></div>' +
+      '<div class="wr-body"><span class="wr-meta" data-wr-meta></span><h3 data-wr-title hidden></h3><div class="wr-text" data-wr-text></div>' +
       '<div class="wr-foot"><button type="button" class="round-btn" data-wr-prev aria-label="Previous story"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>' +
       '<span class="wr-count" data-wr-count></span>' +
       '<button type="button" class="round-btn" data-wr-next aria-label="Next story"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>' +
@@ -1057,7 +1133,7 @@
       $('[data-wr-img]', reader).src = img(it.img);
       $('[data-wr-tag]', reader).textContent = it.tag;
       $('[data-wr-meta]', reader).textContent = it.source + ' · ' + ago(it.date);
-      $('[data-wr-title]', reader).textContent = it.title;
+      var ttl = $('[data-wr-title]', reader); ttl.textContent = it.title; ttl.hidden = false;   // hidden while empty
       $('[data-wr-text]', reader).innerHTML = it.summary
         ? '<p>' + esc(it.summary) + '</p>'
         : '<p class="wr-note">' + esc(it.source) + ' reported this story. The news feed shares its headline only, so there is no summary to show here.</p>';
@@ -1152,6 +1228,7 @@
     var ICON = './assets/img/logo/icon-96.png';
     var launch = document.createElement('button');
     launch.type = 'button'; launch.className = 'ai-launch'; launch.setAttribute('aria-haspopup', 'dialog'); launch.setAttribute('aria-expanded', 'false');
+    launch.setAttribute('aria-label', 'Ask Tutee AI');   // its text is hidden on small screens
     launch.innerHTML = '<img src="' + ICON + '" alt="" width="28" height="28"><span>Ask Tutee AI</span>';
     var panel = document.createElement('div');
     panel.className = 'ai-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Tutee AI chat'); panel.hidden = true;
@@ -1161,14 +1238,26 @@
         '<button type="button" class="ai-icon" data-ai-close aria-label="Close chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
       '<div class="ai-log" data-ai-log aria-live="polite"></div>' +
       '<div class="ai-chips" data-ai-chips></div>' +
-      '<form class="ai-form" data-ai-form><label class="sr-only" for="ai-input">Your question</label>' +
+      '<form class="ai-form" method="post" data-ai-form><label class="sr-only" for="ai-input">Your question</label>' +
         '<textarea id="ai-input" rows="1" maxlength="800" placeholder="Ask about visas, fees, institutions…" data-ai-input></textarea>' +
         '<button type="submit" class="ai-send" aria-label="Send" data-ai-send disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>' +
-      '<p class="ai-foot">AI answers can be wrong. Confirm key details with a counsellor · <a href="#contact" data-ai-book>Book free counselling</a></p>';
+      '<p class="ai-foot">AI answers can be wrong. Confirm key details with a counsellor · <a href="#lead-form" data-ai-book>Book free counselling</a></p>';
     document.body.appendChild(launch); document.body.appendChild(panel);
 
     var log = $('[data-ai-log]', panel), chipsEl = $('[data-ai-chips]', panel), form = $('[data-ai-form]', panel), input = $('[data-ai-input]', panel), sendBtn = $('[data-ai-send]', panel);
-    var history = [], busy = false, remoteDown = false, loaded = null, isOpen = false;
+    var history = [], busy = false, remoteDown = false, loaded = null, isOpen = false, opener = null;
+    // The CSS hides the floating button on screens up to 767px (the bottom bar carries Tutee AI) and
+    // while the chat is open; inert keeps it out of the tab order then too. No visual change.
+    var narrow = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
+    function syncLaunch() { launch.inert = isOpen || !!(narrow && narrow.matches); }
+    if (narrow) { if (narrow.addEventListener) narrow.addEventListener('change', syncLaunch); else if (narrow.addListener) narrow.addListener(syncLaunch); }
+    function usable(el) { return !!el && el !== document.body && document.contains(el) && !(el.closest && el.closest('[inert]')) && el.getClientRects().length > 0; }
+    // keyboard focus returns to what opened the chat (the menu button when that was inside the drawer)
+    function back() {
+      var t = opener && opener.closest && opener.closest('[data-drawer]') ? $('[data-nav-toggle]') : opener;
+      if (!usable(t)) t = usable(launch) ? launch : null;
+      if (t) t.focus({ preventScroll: true });
+    }
     var WELCOME = 'Hi! I\'m **Tutee AI**, your Mauritius study counsellor. Ask me about student visas, fees and scholarships, working while you study, or any of the 41 HEC-registered institutions.';
     var START_CHIPS = ['How much are the fees?', 'Can I work while studying?', 'Which universities teach IT?', 'How long does the visa take?'];
 
@@ -1225,13 +1314,13 @@
       var ctl = window.AbortController ? new AbortController() : null;
       var to = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
       return fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ messages: msgs }), signal: ctl ? ctl.signal : undefined })
-        .then(function (r) { if (r.status === 429) return { answer: 'You\'re asking quickly! Give me a moment and try again, or [book free counselling](#contact).' }; if (!r.ok) throw new Error('down'); return r.json(); })
+        .then(function (r) { if (r.status === 429) return { answer: 'You\'re asking quickly! Give me a moment and try again, or [book free counselling](#lead-form).' }; if (!r.ok) throw new Error('down'); return r.json(); })
         .then(function (d) { if (!d || !d.answer) throw new Error('empty'); return d.answer; })
         .finally(function () { clearTimeout(to); });
     }
     function local(q) {
       return ensureLocal().then(function () {
-        return new Promise(function (res) { setTimeout(function () { res(window.TuteeLocalAI ? window.TuteeLocalAI.answer(q) : { text: 'I can\'t load my notes right now. Call **+91 7358364959** or [book free counselling](#contact).' }); }, 380); });
+        return new Promise(function (res) { setTimeout(function () { res(window.TuteeLocalAI ? window.TuteeLocalAI.answer(q) : { text: 'I can\'t load my notes right now. Call **+91 7358364959** or [book free counselling](#lead-form).' }); }, 380); });
       });
     }
     function ask(q) {
@@ -1253,20 +1342,22 @@
     function reset() { if (window.TuteeLocalAI && window.TuteeLocalAI.reset) window.TuteeLocalAI.reset(); history = []; log.innerHTML = ''; bubble('bot', WELCOME); chips(START_CHIPS); input.value = ''; syncSend(); }
     function open() {
       if (isOpen) return; isOpen = true;
+      opener = document.activeElement;
       panel.hidden = false; requestAnimationFrame(function () { panel.classList.add('on'); });
-      launch.setAttribute('aria-expanded', 'true'); launch.classList.add('hide');
+      launch.setAttribute('aria-expanded', 'true'); launch.classList.add('hide'); syncLaunch();
       if (!log.childNodes.length) reset();
       ensureLocal();
       setTimeout(function () { input.focus({ preventScroll: true }); }, 250);
     }
     function close() {
       if (!isOpen) return; isOpen = false;
-      panel.classList.remove('on'); launch.setAttribute('aria-expanded', 'false'); launch.classList.remove('hide');
+      panel.classList.remove('on'); launch.setAttribute('aria-expanded', 'false'); launch.classList.remove('hide'); syncLaunch();
       setTimeout(function () { if (!isOpen) panel.hidden = true; }, 300);
     }
     launch.addEventListener('click', open);
+    syncLaunch();
     launch.addEventListener('pointerenter', ensureLocal, { once: true });
-    $('[data-ai-close]', panel).addEventListener('click', close);
+    $('[data-ai-close]', panel).addEventListener('click', function () { close(); back(); });
     $('[data-ai-reset]', panel).addEventListener('click', reset);
     form.addEventListener('submit', function (e) { e.preventDefault(); var v = input.value; input.value = ''; input.style.height = ''; ask(v); });
     input.addEventListener('input', function () { syncSend(); input.style.height = 'auto'; input.style.height = Math.min(110, input.scrollHeight) + 'px'; });
@@ -1275,9 +1366,9 @@
       var a = e.target.closest && e.target.closest('[data-ai-jump], [data-ai-book]');
       if (!a) return;
       e.preventDefault(); close(); cvOff();
-      var t = document.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior: 'smooth' });
+      var t = document.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' });
     });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen) { close(); launch.focus(); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen) { close(); back(); } });
     $$('[data-ask-ai]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); open(); }); });
   }
 
@@ -1293,6 +1384,9 @@
       }
       if (img.complete && img.naturalWidth === 0) swap(); else img.addEventListener('error', swap);
     });
+    // the heading counts the partners actually listed
+    var n = $$('.loans-list .loan').length, c = $('[data-loan-count]');
+    if (c && n) c.textContent = String(n);
   }
 
   /* ---------------------------------------------------------- hero video: poster first, right-sized clip after load, paused off-screen */
@@ -1305,7 +1399,7 @@
     var src = v.getAttribute(small ? 'data-sd' : 'data-hd');
     var started = false, visible = true;
     function start() {
-      if (started) return; started = true;
+      if (started || (MOTION && MOTION.matches)) return; started = true;
       v.src = src; v.load();
       var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
     }
@@ -1317,6 +1411,8 @@
       if (vis) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } else v.pause();
     });
     document.addEventListener('visibilitychange', function () { if (document.hidden) v.pause(); else if (visible && started) v.play().catch(function () {}); });
+    // reduced motion switched on mid-visit: stop and go back to the poster
+    onMotionReduce(function () { v.pause(); if (started) { started = false; v.removeAttribute('src'); v.load(); } });
   }
 
   /* ---------------------------------------------------------- quality governor: keep scrolling smooth on slower devices */
@@ -1357,17 +1453,38 @@
   // is an estimate until first shown. Before any in-page jump, render them for real so the
   // browser scrolls to the exact spot; switch skipping back on once the scroll has finished.
   var cvTimer = 0;
+  var cvTarget = null;
   function cvOff() {
     var root = document.documentElement;
     root.classList.add('cv-off');
+    // phones snap section by section; after an in-page jump, leave the landing spot alone until the visitor scrolls again
+    root.classList.add('no-snap');
+    function resnap() { root.classList.remove('no-snap'); window.removeEventListener('touchstart', resnap); window.removeEventListener('wheel', resnap); }
+    setTimeout(function () { window.addEventListener('touchstart', resnap, { passive: true, once: true }); window.addEventListener('wheel', resnap, { passive: true, once: true }); }, 400);
     void document.body.offsetHeight;
+    // keep every section laid out until the (smooth) jump has finished: put content-visibility back only
+    // once scrolling has been idle for a moment, so a long jump never lands short when sections collapse
     clearTimeout(cvTimer);
-    cvTimer = setTimeout(function () { root.classList.remove('cv-off'); }, 1600);
+    var t0 = Date.now();
+    function later() { clearTimeout(cvTimer); cvTimer = setTimeout(done, 700); }
+    function done() {
+      if (Date.now() - t0 < 1600) { later(); return; }
+      window.removeEventListener('scroll', later);
+      // content that loaded during the jump (e.g. the Google reviews) can push the target down: settle on it
+      var tgt = cvTarget; cvTarget = null;
+      if (tgt) {
+        var want = parseFloat(getComputedStyle(tgt).scrollMarginTop) || 0, off = tgt.getBoundingClientRect().top - want;
+        if (Math.abs(off) > 8) { window.scrollBy({ top: off, behavior: REDUCED ? 'auto' : 'smooth' }); later(); t0 = 0; return; }
+      }
+      root.classList.remove('cv-off');
+    }
+    window.addEventListener('scroll', later, { passive: true });
+    later();
   }
   function initAnchors() {
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a[href^="#"]');
-      if (a && a.getAttribute('href').length > 1) cvOff();
+      if (a && a.getAttribute('href').length > 1) { try { cvTarget = document.querySelector(a.getAttribute('href')); } catch (err) { cvTarget = null; } cvOff(); }
     }, true);
     if (location.hash) cvOff();
   }
@@ -1384,7 +1501,7 @@
       b.classList.toggle('past-hero', past);
       var on = past && !near;
       b.classList.toggle('mbar-on', on);
-      if (bar) bar.classList.toggle('is-on', on);
+      if (bar) { bar.classList.toggle('is-on', on); bar.inert = !on; }   // off-screen bar: out of the tab order too
     }
     update();
     window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });

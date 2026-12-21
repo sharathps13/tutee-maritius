@@ -117,7 +117,7 @@
     g.addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b) return;
-      $$('button', g).forEach(function (x) { x.classList.toggle('on', x === b); });
+      $$('button', g).forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       state[key] = b.getAttribute('data-value');
       apply();
     });
@@ -132,7 +132,7 @@
       state.q = state.awards = state.sector = state.subject = state.region = '';
       if (search) search.value = '';
       subjSel.value = ''; regSel.value = '';
-      $$('[data-filter]').forEach(function (g) { $$('button', g).forEach(function (x, i) { x.classList.toggle('on', i === 0); }); });
+      $$('[data-filter]').forEach(function (g) { $$('button', g).forEach(function (x, i) { x.classList.toggle('on', i === 0); x.setAttribute('aria-pressed', i === 0 ? 'true' : 'false'); }); });
       apply();
     });
   });
@@ -146,7 +146,7 @@
   function enquire(names) {
     try { localStorage.setItem('selectedUniversity', names.join(', ')); } catch (err) { /* storage unavailable */ }
     var target = $('[data-contact-href]');
-    var href = target ? target.getAttribute('data-contact-href') : 'island.html#contact';
+    var href = target ? target.getAttribute('data-contact-href') : './#contact';   // "/" is the canonical home (netlify.toml serves island.html there)
     var a = document.createElement('a'); a.href = href; document.body.appendChild(a); a.click(); // lets the page-wave transition run
   }
   list.addEventListener('click', function (e) {

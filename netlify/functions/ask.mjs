@@ -21,7 +21,7 @@ const API = 'https://api.anthropic.com/v1/messages';
 const MAX_MSGS = 10;
 const MAX_CHARS = 800;
 const MAX_BODY = 24 * 1024;
-const TIMEOUT_MS = 25000;
+const TIMEOUT_MS = 18000;   // below the page's own 20 s abort (island.js), so no model call outlives its reader
 const RATE = { windowMs: 10 * 60 * 1000, max: 25 };
 const hits = new Map();
 
@@ -85,7 +85,7 @@ FACTS (sourced; the page's README lists the sources):
 - Medical tests must be repeated in Mauritius within one month of arrival, or the provisional permit is cancelled.
 - Work: up to 20 hours a week, NOT automatic — a written request through the institution to the Ministry must be approved first. National minimum wage from 1 Jan 2026: Rs 17,745 a month.
 - No dependants on a Student Visa. Dependant permits sit under the Occupation Permit regime and carry no right to work.
-- After graduating: Young Professional Occupation Permit, up to 3 years, job offer of at least Rs 25,000 a month in one of six sectors (AI, biotechnology, fintech, robotics, financial services, IT), apply within six months of results. EDB 2026 guidance: Professional Occupation Permit from Rs 50,000 a month; permanent residence possible after 5 years. Live policy area — advise re-checking.
+- After graduating: Young Professional Occupation Permit, up to 3 years, job offer of at least MUR 25,000 a month in one of six sectors (AI, biotechnology, fintech, robotics, financial services, IT), apply within six months of results. EDB 2026 guidance: Professional Occupation Permit from Rs 50,000 a month; permanent residence possible after 5 years. Live policy area — advise re-checking.
 - University of Mauritius fees for international students: block fee about USD 6,000 a year (science & technology) or USD 5,000 (others), from a 2020 schedule the university may revise. 50% block-fee scholarship for applicants from named Asian developing countries including India, or via an approved recruitment agent (about USD 2,500–3,000). Doctor of Medicine: Rs 189,300 a year. Private institutions price against the awarding body and vary widely. No published visa fee.
 - Language: no language requirement for the Student Visa; programmes taught in English. Institutions set admission rules: often a medium-of-instruction letter; otherwise IELTS Academic, TOEFL iBT or PTE Academic. Duolingo acceptance varies.
 - Ranking: University of Mauritius is 1201–1500 in the THE World University Rankings 2026, the only ranked Mauritian institution; QS ranks none.
@@ -120,7 +120,24 @@ export function clean(messages) {
   return out;
 }
 
+// Netlify sends every spelling of the path in `config` (below) to this function:
+// /API/ask, /api/ask/ and /api/%61sk all arrive here, and Netlify doesn't
+// document whether they share the rate-limit count with /api/ask. The page only
+// ever uses the exact path, so any other spelling gets a 404 before any model
+// call and can't be used to get around the limit. A path that isn't a spelling
+// of /api/ask at all is let through unchanged.
+const OWN_PATH = '/api/ask';
+export function isOtherSpelling(reqUrl) {
+  let path;
+  try { path = new URL(reqUrl).pathname; } catch { return false; }
+  if (path === OWN_PATH) return false;
+  let decoded = path;
+  try { decoded = decodeURIComponent(path); } catch { /* malformed escape: compare as is */ }
+  return decoded.toLowerCase().replace(/\/{2,}/g, '/').replace(/\/+$/, '') === OWN_PATH;
+}
+
 export default async function (req) {
+  if (isOtherSpelling(req.url)) return json(404, { error: 'not_found' });
   if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' });
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return json(503, { error: 'not_configured' });
@@ -152,7 +169,9 @@ export default async function (req) {
         messages,
       }),
     });
-    if (!r.ok) return json(503, { error: 'upstream_' + r.status });
+    // The status (401 bad key, 429 quota...) goes to the function log only; the page
+    // just needs to know it should fall back to its local answers.
+    if (!r.ok) { console.error(`ask: Anthropic API replied HTTP ${r.status}`); return json(503, { error: 'upstream_error' }); }
     const d = await r.json();
     const answer = (d.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
     if (!answer) return json(503, { error: 'empty' });
@@ -164,4 +183,12 @@ export default async function (req) {
   }
 }
 
-export const config = { path: '/api/ask' };
+// rateLimit: Netlify enforces 15 requests a minute per visitor across every
+// instance (429 above that, which the page already turns into a "give me a
+// moment" reply). The in-memory limit above only counts per warm instance, so
+// on its own it can't cap what a script costs in model calls. Netlify validates
+// the rule at the end of each deploy; an invalid rule doesn't fail the deploy.
+export const config = {
+  path: '/api/ask',
+  rateLimit: { windowLimit: 15, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+};

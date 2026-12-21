@@ -8,6 +8,55 @@ registers by `../_tooling/build_dataset_mu.py`.
 
 Nothing in this directory is hand-edited. Everything is generated.
 
+## Current pages and hand edits (November 2026)
+
+The live home page is `island.html`, served at `/` by the rewrite in `netlify.toml`.
+`island-institutions.html` is its directory. `index.html` and `universities.html` are the
+previous design: they stay reachable, but now carry `<meta name="robots"
+content="noindex,follow">` so they don't compete with the island page in search.
+
+Edits made directly in this repository (port them into `_tooling` before re-running the
+generators below, or they will be overwritten):
+
+- **Head tags** on `island.html` and `island-institutions.html`: keyword-first titles, a
+  robots meta tag, Open Graph and Twitter tags, a 96px favicon, and JSON-LD. Tags that
+  need the site's full address (canonical, `og:url`, `og:image`, JSON-LD) sit inside
+  `<!--seo:abs … -->` comments with a `{{SITE}}` placeholder. `scripts/netlify-build.sh`,
+  the Netlify build command, fills them in from `SITE_URL` (or Netlify's `URL`), writes
+  `sitemap.xml` (`/` and `/island-institutions.html`), adds the `Sitemap:` line to
+  `robots.txt`, sets deploy previews to `noindex`, and leaves `Claude outputs/` out of
+  the published site. Both `/` and `/island.html` declare `/` as canonical.
+- **Rate limits** in the function configs: `/api/enquiry` 10, `/api/ask` 15 and `/api/news`
+  60 requests a minute per visitor. The in-memory limit in `ask.mjs` only counted per warm
+  instance. `news.mjs` accepts `?d=` only as today's Mauritius date, give or take a day
+  (anything else gets a 400 before any feed is fetched), so the CDN cache absorbs repeat
+  calls; if the Netlify plan allows only two rules, the news rule is the one to drop. Each
+  function answers other spellings of its path (`/API/news`, `/api/ask/`) with a 404.
+- **Runtime and URLs:** `netlify.toml` pins Node 24 (Node 20 reached end-of-life in April
+  2026, Node 22 does in April 2027) and turns Pretty URLs off. Pretty URLs were on for this
+  site, so Netlify rewrote `island-institutions.html` links to `/island-institutions`, which
+  didn't match the canonical URLs or the sitemap.
+- **CSP `connect-src`:** `'self'` only. The Supabase project the legacy pages used to read
+  no longer exists (its address doesn't resolve), so they show their bundled list and no
+  longer load `supabase-config.js` or `supabase-data.js`.
+- **Home links:** `island-institutions.html` and `assets/js/island-directory.js` link to `./`
+  (the canonical home, which serves `island.html`) instead of `island.html`. Locally,
+  `serve.py` has no rewrite, so `./` shows the older `index.html`; open `island.html`
+  directly when previewing.
+- **Hidden:** `README.md`, `netlify/` (including the Tutee AI system prompt), `scripts/`,
+  `serve.py` and the dotfiles return 404.
+- **Email delivery needs configuration:** the enquiry form returns 502 until
+  `RESEND_API_KEY` is set for this site in Netlify (Functions scope, Production context,
+  marked "Contains secret values") and the From domain (`tuteeconnect.com` by default, or
+  the domain of `MAIL_FROM`) is verified in Resend. `GET /api/enquiry` reports
+  `resend_configured` without revealing the key. Variables take effect on the next deploy.
+  Never put the key in this repository: it is public on GitHub.
+- **Footer logo:** a 400px `logo-400.png` with `srcset`, lazy-loaded, instead of the 960px
+  `logo-hd.png` (122 KB) for a 200px slot.
+- **New files:** `404.html`, `robots.txt`, `assets/img/og-study-in-mauritius.jpg`.
+- **Before launch:** the "Notes from the island" section still shows sample reviews
+  ("Sample — replace with a real review before launch").
+
 ## Build
 
 ```bash
@@ -309,3 +358,49 @@ Four, and `localise_mu.py` asserts each of them survives in both JS files.
    that file by hand.
 5. **Photo licences.** One of the four is CC BY 2.0, which makes the footer
    credit line a licence obligation. See `assets/img/photos/CREDITS.md`.
+
+## Google reviews ("What students say about Tutee Connect")
+
+The reviews section shows real Google reviews of **Tutee Connect, Virugambakkam, Chennai** (Place ID `ChIJOxwotmdnUjoR06L5SokJzKc`). They are fetched at run time, one request per page view, so new reviews appear without a rebuild.
+
+Shared files, identical in every country repository (France, Mauritius, Australia, Malaysia). Change one, then copy it to the others:
+
+- `netlify/functions/reviews.mjs`: serves `GET /api/reviews`.
+  - Calls Google Places API (New) Place Details server-side.
+  - Checks the business name and address before anything is shown.
+  - Returns the rating, the total review count and up to five reviews in Google's order (relevance).
+  - Every response is `Cache-Control: no-store`, so nothing is stored. `?place=<Place ID>` picks the listing; only IDs in `PLACES` are served.
+  - `GET /api/reviews?check=1` reports whether the key is set, never its value.
+- `assets/js/tc-reviews.js` and `assets/css/tc-reviews.css`: the shared component.
+  - It loads the data and draws the rating summary, the "Sorted by relevance" line and the "Read all reviews on Google Maps" link.
+  - It draws the stars, dates, author photo and profile link, the review links and "Read more".
+  - If the API is unavailable, it shows a plain Google Maps link instead.
+  - The page's own script draws the cards in its own design.
+
+The section is marked with `data-tc-reviews`, once per page. Its `data-place-id` attribute chooses the listing. For a branch page, add the branch's Place ID and expected name and address to `PLACES` in `reviews.mjs`, then set it on that page.
+
+**Setup (Netlify):**
+
+1. In Google Cloud, enable **Places API (New)** with billing on.
+2. Create an API key restricted to Places API (New).
+3. In Netlify, open **Site configuration → Environment variables** and add `GOOGLE_PLACES_API_KEY`. Alternatively, add it once at team level and share it with these sites.
+4. Redeploy.
+
+Never put the key in the repository or in browser code.
+
+## AEO / GEO (answer and generative search) — December 2026
+
+- **`<head>` of `island.html`:**
+  - Title, meta description, `article:modified_time` (update it when the content changes; the build uses it as the sitemap `lastmod`).
+  - Five JSON-LD blocks inside `seo:abs` comments that the build turns on:
+    - `EducationalOrganization`, with the Chennai and Dubai offices as `LocalBusiness` departments
+    - `FAQPage`
+    - `HowTo` (the six-stop route)
+    - `Service`
+    - `BreadcrumbList`
+- **Canonical:** the build uses `https://www.tuteeconnect.com/study-in-mauritius` only when that address answers HTTP 200 at build time. Otherwise it uses this site's own address and logs a warning, because a canonical that points at a broken page can drop this page from search. Set `CANONICAL_URL` in Netlify to override.
+- **Crawlable facts:**
+  - "Study in Mauritius at a Glance (2027)" is a `<table>` (section `#glance`).
+  - Nine "Quick Answers" are `<details>` (section `#quick-answers`). Their text must stay identical to the `FAQPage` JSON-LD: change both together. Each answer's first sentence is a 40–60 word direct answer.
+  - The four buoy facts are also in a visually hidden `<dl>` that the buoys reference with `aria-describedby`.
+  - The pebbles, route stops and flip-card answers were already HTML text.

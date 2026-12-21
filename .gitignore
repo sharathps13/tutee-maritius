@@ -16,3 +16,8 @@ _navtest.html
 
 # Claude preview copies (not part of the site)
 Claude outputs/
+
+# local secrets for netlify dev (never commit)
+.env
+.env.*
+!.env.example

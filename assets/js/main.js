@@ -255,7 +255,7 @@
     var prev = $('[data-sheet-prev]'), next = $('[data-sheet-next]');
     if (prev) prev.addEventListener('click', function () { step(-1); });
     if (next) next.addEventListener('click', function () { step(1); });
-    dots.forEach(function (d, i) { d.addEventListener('click', function () { idx = i; render(); }); });
+    dots.forEach(function (d, i) { d.setAttribute('aria-label', 'Service ' + (i + 1) + (services[i] ? ': ' + services[i].title : '')); d.addEventListener('click', function () { idx = i; render(); }); });
     var cta = $('[data-sheet-cta]');
     if (cta) cta.addEventListener('click', function () { hide(); setTimeout(function () { goToSection('contact'); }, 300); });
 
@@ -750,7 +750,7 @@
      hold. The home-page carousel rebadges all twelve of its cards for the same
      reason — see MAURITIUS_SPEC.md section 12. */
   function rankLabel(u) {
-    return u.ranked ? '#' + u.rank : '\u2014';
+    return u.ranked ? '#' + esc(u.rank) : '\u2014';   // rows can come from Supabase: escape before innerHTML
   }
 
   function initDirectory() {
@@ -760,7 +760,7 @@
     var all       = window.MU_UNIVERSITIES;
 
 
-    /* The bundled dataset above is the fallback; Supabase is the source of truth.
+    /* The bundled dataset above is the only data source: the Supabase project is retired and supabase-data.js is no longer loaded, so nothing calls this today.
 
        supabase-data.js calls this when a fresher copy arrives — it swaps the rows
 

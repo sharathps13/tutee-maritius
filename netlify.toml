@@ -1,25 +1,93 @@
 # Netlify site configuration — one Netlify site per country landing page.
 #
-# Canonical copy: _tooling/netlify/netlify.toml. Pushed into every country
-# folder by _tooling/install_netlify.py. Edit it there, never in a country
-# folder — the installer asserts the copies are identical.
+# This file is edited here, in this repository. It began as a copy of the shared
+# _tooling/netlify/netlify.toml (pushed out by _tooling/install_netlify.py), but
+# since November 2026 each site's copy differs: build step, 404 rules, CSP, rate
+# limits, runtime pin. _tooling is not in this repository. Don't run
+# install_netlify.py for this site: it would put the old shared copy back and
+# undo those fixes.
 #
-# There is no build step. The site is plain static HTML/CSS/JS plus one
-# dependency-free function, so Netlify publishes the folder as-is. Nothing to
-# install, nothing to compile, no package.json to drift.
+# The site is plain static HTML/CSS/JS plus three dependency-free functions,
+# so there is nothing to install or compile and no package.json to drift. The
+# one build step, scripts/netlify-build.sh (plain sh, no dependencies), fills
+# in the site's absolute address for the canonical links, social tags, JSON-LD
+# and sitemap.xml, marks deploy previews noindex, and leaves the
+# "Claude outputs" preview copy out of the published folder. It never fails a
+# deploy. Set SITE_URL in the Netlify environment variables to pin the
+# address; otherwise Netlify's own URL (the primary domain) is used.
 
 [build]
   publish = "."
   functions = "netlify/functions"
+  command = "sh scripts/netlify-build.sh"
 
 # Node 18+ gives the function global fetch, which is why it needs no npm deps.
 [build.environment]
-  NODE_VERSION = "20"
+  # Netlify builds with this Node version and runs the functions on it. Node 20
+  # reached end-of-life on 30 April 2026 and Node 22 follows on 30 April 2027;
+  # Node 24 is supported until 30 April 2028.
+  NODE_VERSION = "24"
+
+# Pretty URLs off, pinned here so the dashboard setting can't change it. It was
+# on for this site: Netlify rewrote island-institutions.html to
+# /island-institutions in the deployed HTML, so links didn't match the canonical
+# URLs and sitemap, which use the .html form. Off, production serves the HTML
+# exactly as it is in Git.
+[build.processing.html]
+  pretty_urls = false
 
 # The functions declare their own URLs with `export const config = { path }`:
 #   /api/enquiry, /api/news, /api/ask
 # No redirects for them here. A function with a custom path is no longer served at
 # /.netlify/functions/<name>, so a forced redirect to that address returns 404.
+# Their rate limits live in the same config objects, per visitor: enquiry
+# 10/min, ask 15/min, news 60/min. /api/news is also cached on Netlify's CDN for a day.
+
+# Repository files that are not part of the website. Netlify publishes the
+# whole folder, so without these rules the README and the function source
+# (including the Tutee AI system prompt) would be downloadable. They now
+# return the 404 page.
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/scripts/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/README.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/serve.py"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/netlify.toml"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/.gitignore"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/.gitattributes"
+  to = "/404.html"
+  status = 404
+  force = true
 
 # The island page is the site's home page. /index.html still serves the older page.
 [[redirects]]
@@ -35,17 +103,20 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    # The pages load no third-party scripts, styles, fonts or images — every
-    # asset is same-origin — so script-src can stay strict with no 'unsafe-inline'.
+    # The pages load no third-party scripts, styles or fonts — every script is
+    # same-origin — so script-src can stay strict with no 'unsafe-inline'.
+    # img-src allows Google reviewers' profile photos (authorAttribution.photoUri,
+    # served from *.googleusercontent.com) in the Student stories section. The
+    # reviews themselves come from our own /api/reviews, so connect-src stays 'self'.
     # style-src does need it: the markup carries 173 inline style="" attributes
     # inherited from the original design.
     Content-Security-Policy = """
       default-src 'self'; \
       script-src 'self'; \
       style-src 'self' 'unsafe-inline'; \
-      img-src 'self' data:; \
+      img-src 'self' data: https://*.googleusercontent.com; \
       font-src 'self'; \
-      connect-src 'self' https://*.supabase.co; \
+      connect-src 'self'; \
       form-action 'self'; \
       base-uri 'self'; \
       object-src 'none'; \
@@ -53,7 +124,9 @@
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "geolocation=(), microphone=(), camera=(), payment=(), interest-cohort=()"
+    # interest-cohort (FLoC) was removed: browsers no longer recognise it and
+    # log a console error for it on every page load.
+    Permissions-Policy = "geolocation=(), microphone=(), camera=(), payment=(), usb=()"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
     Cross-Origin-Opener-Policy = "same-origin"
 
@@ -62,6 +135,10 @@
   for = "/*.html"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# The previous design, /index.html and /universities.html, is kept out of
+# search results with a robots meta tag in each file rather than a header rule
+# here, so nothing can ever attach noindex to "/", which serves island.html.
 
 # JS and CSS filenames are stable across rebuilds (main.js, main.css), so they
 # cannot be cached immutably — a content change would never reach a returning
