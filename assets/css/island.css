@@ -1155,6 +1155,15 @@ mark.scribble::after { content: ""; position: absolute; left: -.06em; right: -.0
 .reviews:not(.tcr-has-reviews):not(.tcr-unavailable) .drift-track:empty { height: 250px; }
 .drift.still .drift-track { animation: none; width: auto; justify-content: center; flex-wrap: wrap; padding-inline: 16px; }
 .drift[hidden] { display: none; }
+/* the lantern design with real Google reviews (Dec 2026): stars and "Read in full" under each name */
+.lantern figcaption small { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .7rem; }
+.lantern .tcr-stars { font-size: .88rem; }
+.lantern .tcr-star svg { fill: rgba(11, 42, 58, .18); }
+.lantern-open { color: var(--deep); opacity: .75; }
+.lantern-open:hover, .lantern-open:focus-visible { opacity: 1; }
+.spot-who .spot-av { font-size: .95rem; }
+.drift-row[hidden] { display: none; }
+.spot-quote .tcr-more { font-family: var(--font); font-size: .95rem; letter-spacing: 0; }
 
 /* ------------------------------------------------------------ conversion CTAs (copy refresh, Dec 2026) */
 #lead-form { scroll-margin-top: 96px; }
@@ -1527,7 +1536,7 @@ mark.scribble::after { content: ""; position: absolute; left: -.06em; right: -.0
   .reg-lead { margin-top: .5rem; font-size: .76rem; line-height: 1.3; }
   .trust-line { margin-top: .4rem; font-size: .64rem; line-height: 1.3; }
   .desk .trust-line + .legal { margin-top: .15rem; }
-  .reviews .tcr-summary { margin: -.2rem auto 2.1rem; gap: .25rem .8rem; font-size: .86rem; }
+  .reviews .tcr-summary { margin: -.2rem auto 1.5rem; gap: .25rem .8rem; font-size: .86rem; }
   .reviews .tcr-score > b { font-size: 1.6em; }
   .spot-quote { margin: .6rem 0 .8rem; }
   .spot-quote .tcr-text { font-size: 1rem; line-height: 1.42; }

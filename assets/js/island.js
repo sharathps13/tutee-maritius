@@ -332,22 +332,35 @@
 
   /* ---------------------------------------------------------- 05 reviews: spotlight + drifting notes */
   function initSpotlight() {
-    // Student stories: real Google reviews through the shared TCReviews component (assets/js/tc-reviews.js).
-    // The spotlight shows one review at a time; the drifting lanterns list every review. Nothing is hardcoded.
-    var section = $('[data-tc-reviews]'), spot = $('[data-spotlight]');
-    if (!section || !spot || !window.TCReviews) return;
-    var T = window.TCReviews, body = $('[data-spot-body]', spot), nav = $('[data-spot-nav]', spot), count = $('[data-spot-count]', spot);
-    var drift = $('[data-tcr-drift]', section), track = $('[data-drift-track]', section);
+    // Student stories: real Google reviews of Tutee Connect, in the lantern design.
+    // The reviews are in the page (copied from the Google Maps listing); this reads them from the lanterns,
+    // runs the spotlight and keeps both rows drifting. If /api/reviews answers (GOOGLE_PLACES_API_KEY set),
+    // the same design is redrawn with Google's live reviews. Nothing is ever made up.
+    var section = $('[data-tc-reviews]'), spot = $('[data-spotlight]'), T = window.TCReviews;
+    if (!section || !spot || !T) return;
+    var body = $('[data-spot-body]', spot), nav = $('[data-spot-nav]', spot), count = $('[data-spot-count]', spot);
+    var drift = $('[data-tcr-drift]', section), tracks = $$('[data-drift-track]', section);
     var R = [], cur = 0, timer = 0, inView = false, hover = false, kbFocus = false, opened = false;
     function pad(x) { return (x < 10 ? '0' : '') + x; }
+    function initials(n) { var w = String(n || '').trim().split(/\s+/); return ((w[0] || 'G').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
+    function label(r) { return T.when(r) || 'Google review'; }
+
+    // the reviews written into the page
+    $$('.lantern[data-r]', section).forEach(function (f) {
+      var i = +f.getAttribute('data-r');
+      R[i] = { author: $('figcaption b', f).textContent, text: $('blockquote', f).textContent, rating: +f.getAttribute('data-rating') || null, authorUri: f.getAttribute('data-profile') || '' };
+    });
+    R = R.filter(Boolean);
+    if (!R.length) return;
+
     function draw() {
       var r = R[cur];
       body.innerHTML = '<blockquote class="spot-quote">' + T.text(r, 'spot-text') + '</blockquote>' +
-        '<div class="spot-who">' + T.avatar(r, 'spot-av') + '<span class="spot-meta">' + T.name(r) +
-          '<small>' + T.stars(r.rating, 'Rated') + T.when(r) + '</small></span></div>' +
-        '<p class="spot-src">' + T.link(r, 'Read this review on Google Maps') + '</p>';
+        '<div class="spot-who"><span class="spot-av" aria-hidden="true">' + T.esc(initials(r.author)) + '</span><span class="spot-meta">' + T.name(r) +
+          '<small>' + T.stars(r.rating, 'Rated') + label(r) + '</small></span></div>' +
+        (T.url(r.reviewUri) ? '<p class="spot-src">' + T.link(r, 'Read this review on Google Maps') + '</p>' : '');
       opened = false;
-      T.clamp($('#spot-text', body), innerWidth < 641 ? 5 : 6);
+      T.clamp($('#spot-text', body), innerWidth < 641 ? 4 : 6);
       if (count) count.textContent = pad(cur + 1) + ' / ' + pad(R.length);
     }
     function show(i) {
@@ -368,45 +381,60 @@
     spot.addEventListener('focusout', function (e) { if (!spot.contains(e.relatedTarget)) { kbFocus = false; auto(); } });
     onVisible(spot, function (v) { inView = v; auto(); });
 
+    // ---- the two drifting rows of lanterns: even reviews on top, odd ones below (drifting the other way)
     function lantern(r, i, hidden) {
       return '<figure class="lantern l' + (i % 3) + '" data-r="' + i + '"' + (hidden ? ' aria-hidden="true"' : '') + '>' +
-        '<span class="lantern-top">' + T.stars(r.rating, 'Rated') + T.when(r) + '</span>' +
         '<blockquote>' + T.esc(r.text) + '</blockquote>' +
-        '<figcaption>' + T.avatar(r, 'spot-av') + '<b>' + T.esc(r.author) + '</b>' +
-        (hidden ? '' : '<button type="button" class="lantern-open" data-r="' + i + '">Read in full<span class="sr-only"> (review by ' + T.esc(r.author) + ')</span></button>') + '</figcaption></figure>';
+        '<figcaption><span class="spot-av" aria-hidden="true">' + T.esc(initials(r.author)) + '</span><b>' + T.esc(r.author) + '</b>' +
+        '<small>' + T.stars(r.rating, 'Rated') + '<button type="button" class="lantern-open" data-r="' + i + '"' + (hidden ? ' tabindex="-1"' : '') + '>Read in full' +
+        (hidden ? '' : '<span class="sr-only"> (review by ' + T.esc(r.author) + ')</span>') + '</button></small></figcaption></figure>';
     }
-    function fitDrift() {
-      // all notes fit on screen: stand still and centre them; otherwise drift, with a second (hidden) copy for the loop
-      if (!drift || drift.hidden) return;
-      track.innerHTML = R.map(function (r, i) { return lantern(r, i); }).join('');
-      var fits = track.scrollWidth <= drift.clientWidth - 40;
-      drift.classList.toggle('still', fits);
-      if (!fits && !REDUCED) track.insertAdjacentHTML('beforeend', R.map(function (r, i) { return lantern(r, i, true); }).join(''));
+    function fillRows() {
+      if (!drift) return;
+      drift.hidden = R.length < 2;
+      var still = REDUCED;
+      drift.classList.toggle('still', still);
+      tracks.forEach(function (track, k) {
+        var idx = []; for (var i = k; i < R.length; i += 2) idx.push(i);
+        track.parentNode.hidden = !idx.length;
+        if (!idx.length) return;
+        var unit = idx.map(function (i) { return lantern(R[i], i); }).join('');
+        track.innerHTML = unit;
+        if (still) return;
+        // the track scrolls a third of its width per loop, so it holds three identical runs,
+        // each at least a screen wide (copies are hidden from screen readers and the tab order)
+        var w = track.scrollWidth || 1, rep = Math.max(1, Math.ceil(drift.clientWidth / w));
+        var copy = idx.map(function (i) { return lantern(R[i], i, true); }).join('');
+        var html = unit; for (var n = 1; n < rep * 3; n++) html += copy;
+        track.innerHTML = html;
+        track.style.animationDuration = Math.round(rep * idx.length * 12 + (k ? 8 : 0)) + 's';
+      });
     }
-    if (track) track.addEventListener('click', function (e) {
-      var b = e.target.closest && e.target.closest('.lantern-open'); if (!b) return;
-      pick(+b.getAttribute('data-r')); spot.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
+    if (drift) drift.addEventListener('click', function (e) {
+      var f = e.target.closest && e.target.closest('.lantern'); if (!f) return;
+      pick(+f.getAttribute('data-r')); spot.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
     });
+    fillRows();
+    var lastW = innerWidth, rt;
+    window.addEventListener('resize', function () { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rt); rt = setTimeout(function () { draw(); fillRows(); }, 200); });
 
-    // ask Google only when the section is about to come into view (one request per page view at most)
+    // ---- live refresh: when the reviews function has a Places API key, redraw with Google's current reviews
     var started = false;
-    function start() { if (started) return; started = true; T.mount(section, {
-      render: function (d) {
-        R = d.reviews;
-        spot.hidden = false;
-        nav.hidden = R.length < 2;                      // one review: no arrows to page through
-        draw();
-        if (drift) { drift.hidden = R.length < 2; fitDrift(); }
-        auto();
-        var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { draw(); fitDrift(); }, 200); });
-      },
-      empty: function () { spot.hidden = true; if (drift) drift.hidden = true; }
-    }); }
+    function start() {
+      if (started) return; started = true;
+      T.load({ placeId: section.getAttribute('data-place-id') || T.DEFAULT_PLACE, endpoint: section.getAttribute('data-endpoint') || '/api/reviews' }).then(function (d) {
+        if (!d || !d.ok || !d.reviews.length) return;          // keep the reviews already on the page
+        var sum = $('[data-tcr-summary]', section); if (sum) sum.innerHTML = T.summary(d);
+        R = d.reviews.slice(); cur = 0;
+        nav.hidden = R.length < 2;
+        draw(); fillRows(); auto();
+      });
+    }
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { io.disconnect(); start(); } }, { rootMargin: '1200px 0px' });
       io.observe(section);
     } else start();
-    if (location.hash === '#reviews') start();
+    T.clamp($('#spot-text', body), innerWidth < 641 ? 4 : 6);
   }
 
   /* ---------------------------------------------------------- 06 FAQ: a deck of question cards */
