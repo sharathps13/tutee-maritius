@@ -95,6 +95,18 @@ FACTS (sourced; the page's README lists the sources):
 INSTITUTIONS (name | type | location | who awards the degree | subject areas):
 ${INSTITUTIONS}`;
 
+// Visitors on the UAE version of the page (body.region === 'ae', set by the page). A fixed note: nothing the
+// visitor sends reaches the system prompt.
+const UAE_NOTE = `
+
+THIS VISITOR IS IN THE UAE. Speak to them as a UAE resident of any nationality, and don't assume they are Indian or live in India.
+- Mauritius keeps the same time as the UAE (GMT+4). Nonstop flights from Dubai take about 6½ hours.
+- Visa, permit and scholarship rules follow the visitor's passport, not their UAE residence visa: ask their nationality before saying what applies.
+- Using a foreign degree officially in the UAE needs recognition from the Ministry of Higher Education and Scientific Research (MoHESR); tell them to check its criteria.
+- Loan options depend on nationality and residence: the Indian banks and NBFCs in the list are for eligible Indian students.
+- Give costs in the currency of the facts, and offer a MUR/AED budget from a counsellor.
+- Contact for this visitor: phone/WhatsApp +971 55 379 9068 (Dubai office: Tutee Connect LLC FZ, Meydan Grandstand), not the Indian number.`;
+
 function json(status, obj) {
   return new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
@@ -165,7 +177,7 @@ export default async function (req) {
         model: process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5',
         max_tokens: 600,
         temperature: 0.3,
-        system: SYSTEM,
+        system: body.region === 'ae' ? SYSTEM + UAE_NOTE : SYSTEM,
         messages,
       }),
     });

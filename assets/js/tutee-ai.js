@@ -11,11 +11,11 @@
 (function () {
   'use strict';
 
-  var CONTACT = 'Call **+91 7358364959**, email **info@tuteeconnect.com**, or [book free counselling](#contact).';
+  var CONTACT = 'Call **' + (window.TCRG ? TCRG.tel : '+91 7358364959') + '**, email **info@tuteeconnect.com**, or [book free counselling](#contact).';
 
   // ------------------------------------------------------------------ knowledge
   // k: keywords (stemmed by norm()), w: optional weight boost, a: answer
-  var KB = [
+  var KB = (window.TCRG ? TCRG.data : function (v) { return v; })([
     { id: 'visa', k: ['visa', 'student visa', 'apply visa', 'visa process', 'pio', 'passport immigration', 'how long visa', 'visa time', 'processing', 'visa approval', 'interview', 'refus', 'reject'],
       a: 'The **Student Visa** is filed **by your institution**, not by you, with the Passport and Immigration Office. There is no online portal and no credibility interview, and decisions typically take **about two weeks**.\n\nTwo conditions matter most:\n- The institution must be **registered with the Higher Education Commission (HEC)**. Without that, there is no visa to apply for.\n- You must **redo your medical tests in Mauritius within one month** of arriving, or your provisional permit is cancelled.\n\nWe put the file together with you and track it.' },
     { id: 'hec', k: ['hec', 'higher education commission', 'register', 'registered', 'accredit', 'recognis', 'recogniz', 'valid degree', 'legit', 'approved institution'],
@@ -40,7 +40,7 @@
       a: 'The **University of Mauritius** is the only Mauritian institution with a world ranking: **1201–1500** in the THE World University Rankings 2026. QS ranks none. For many students the bigger question is whose degree they earn, since 26 institutions teach toward a partner university\'s award.' },
     { id: 'medicine', k: ['mbbs', 'medicine', 'doctor', 'md programme', 'medical degree', 'nursing', 'pharmacy'],
       a: 'Medicine is offered on the island, including the University of Mauritius Doctor of Medicine programme at **Rs 189,300 a year**. Ask me "which institutions teach health and medicine" for the full list from the HEC register, or [book free counselling](#contact) and we\'ll check recognition for practice in India with you.' },
-    { id: 'why', k: ['why mauritius', 'why study', 'benefit', 'advantage', 'good for indian', 'culture', 'indian food', 'diwali', 'time zone', 'ist', 'flight', 'distance'],
+    { id: 'why', k: ['why mauritius', 'why study', 'benefit', 'advantage', 'good for indian', 'culture', 'indian food', 'diwali', 'time zone', 'ist', 'flight', 'distance', 'dubai', 'uae'],
       a: 'A few reasons Indian students pick Mauritius:\n- **English-medium** degrees, with French and Kreol around you.\n- **26 of 41** institutions teach toward a UK, Australian, French or Indian partner\'s award.\n- **1½ hours behind IST**, with direct flights from Indian metros.\n- Most Mauritians have Indian roots: **Diwali is a public holiday** and home food is everywhere.\n- Work **up to 20 hours a week** once authorised, and stay on **up to 3 years** with the Young Professional Occupation Permit.' },
     { id: 'process', k: ['process', 'steps', 'how to apply', 'apply', 'admission', 'application', 'procedure', 'timeline', 'start', 'begin', 'documents', 'requirement', 'eligib'],
       a: 'The route has six stops:\n1. **Shortlist** HEC-registered institutions that fit your marks, budget and goals (free with us).\n2. **Apply** and secure your offer letter.\n3. **Student visa**, filed through your institution, about two weeks.\n4. **Land** and redo your medicals within one month.\n5. **Study**, and work up to 20 hours a week once authorised.\n6. **Stay on** with the Young Professional Occupation Permit.\n\nDocument lists differ by institution, so your counsellor gives you the exact checklist.' },
@@ -52,7 +52,7 @@
       a: 'Intakes and deadlines are set by each institution, and there is **no central admissions service** in Mauritius, so dates vary. Tell us your preferred year on the [counselling form](#contact) and we\'ll map the deadlines for your shortlist.' },
     { id: 'count', k: ['how many', 'number of universit', 'number of institution', 'list of universit', 'all universit', 'all institution', 'public', 'private', 'government universit'],
       a: 'There are **41** HEC-registered institutions an international student can enrol in: **8 publicly funded** and **33 private**. **26** of them teach toward an overseas partner\'s degree. [Explore the full directory](island-institutions.html) to filter by subject, region and who awards the degree.' },
-  ];
+  ]);   // the UAE wording, from assets/js/region.js
 
   var SUBJECTS = [
     { s: 'Health & Medicine', k: ['medicine', 'medical', 'mbbs', 'doctor', 'health', 'nursing', 'pharmacy', 'dental'] },

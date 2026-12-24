@@ -145,6 +145,16 @@
 
     var buoys = $$('.buoy', field), flag = $('[data-flag]', field), hint = $('[data-msg-hint]', field), live = $('[data-flag-live]');
     var fNum = $('[data-flag-num]', flag), fTitle = $('[data-flag-title]', flag), fText = $('[data-flag-text]', flag);
+    var fToggle = $('[data-flag-toggle]', flag);
+    // the flag folds down to a one-line tab (number and title) so the buoys underneath can be seen and tapped,
+    // and opens again from the same button or a tap on the tab
+    function fold(min) {
+      flag.classList.toggle('min', min);
+      if (fToggle) { fToggle.setAttribute('aria-expanded', min ? 'false' : 'true'); fToggle.setAttribute('aria-label', min ? 'Show this signal' : 'Hide this signal'); }
+      if (open > -1) place(open);
+    }
+    if (fToggle) fToggle.addEventListener('click', function (e) { e.stopPropagation(); fold(!flag.classList.contains('min')); });
+    flag.addEventListener('click', function () { if (flag.classList.contains('min')) fold(false); });
     var open = -1, overFlag = false, openT = 0, closeT = 0, hoverI = -1;
     var canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -166,7 +176,8 @@
       var b = buoys[i];
       buoys.forEach(function (x, k) { x.classList.toggle('up', k === i); x.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
       field.classList.add('has-up');
-      flag.classList.remove('on');
+      flag.classList.remove('on', 'min');
+      if (fToggle) { fToggle.setAttribute('aria-expanded', 'true'); fToggle.setAttribute('aria-label', 'Hide this signal'); }
       fNum.textContent = 'Signal ' + (i + 1) + ' of ' + buoys.length;
       fTitle.textContent = b.getAttribute('data-title'); fTitle.hidden = false;   // hidden until it has text: no empty heading
       fText.textContent = b.getAttribute('data-text');
@@ -362,6 +373,17 @@
       opened = false;
       T.clamp($('#spot-text', body), innerWidth < 641 ? 4 : 6);
       if (count) count.textContent = pad(cur + 1) + ' / ' + pad(R.length);
+      if (faces) $$('.spot-face', faces).forEach(function (f, k) { f.setAttribute('aria-pressed', k === cur ? 'true' : 'false'); });
+    }
+    // phones: the reviewers as a row of faces under the spotlight (tap one to read theirs); CSS shows it ≤640px
+    var faces = null;
+    function buildFaces() {
+      if (!faces) { faces = document.createElement('div'); faces.className = 'spot-faces'; faces.setAttribute('role', 'group'); faces.setAttribute('aria-label', 'Choose a review'); spot.appendChild(faces);
+        faces.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.spot-face'); if (b) pick(+b.getAttribute('data-r')); }); }
+      faces.hidden = R.length < 2;
+      faces.innerHTML = R.map(function (r, i) {
+        return '<button type="button" class="spot-face" data-r="' + i + '" aria-pressed="' + (i === cur ? 'true' : 'false') + '"><span class="spot-av" aria-hidden="true">' + T.esc(initials(r.author)) + '</span><small>' + T.esc(String(r.author || '').trim().split(/\s+/)[0]) + '<span class="sr-only"> (review ' + (i + 1) + ' of ' + R.length + ')</span></small></button>';
+      }).join('');
     }
     function show(i) {
       cur = (i + R.length) % R.length;
@@ -414,7 +436,7 @@
       var f = e.target.closest && e.target.closest('.lantern'); if (!f) return;
       pick(+f.getAttribute('data-r')); spot.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
     });
-    fillRows();
+    fillRows(); buildFaces();
     var lastW = innerWidth, rt;
     window.addEventListener('resize', function () { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rt); rt = setTimeout(function () { draw(); fillRows(); }, 200); });
 
@@ -427,7 +449,7 @@
         var sum = $('[data-tcr-summary]', section); if (sum) sum.innerHTML = T.summary(d);
         R = d.reviews.slice(); cur = 0;
         nav.hidden = R.length < 2;
-        draw(); fillRows(); auto();
+        draw(); fillRows(); buildFaces(); auto();
       });
     }
     if ('IntersectionObserver' in window) {
@@ -435,6 +457,58 @@
       io.observe(section);
     } else start();
     T.clamp($('#spot-text', body), innerWidth < 641 ? 4 : 6);
+  }
+
+  /* ---------------------------------------------------------- Quick answers on phones: one question per card */
+  // The nine <details> stay in the page as they are (search engines and the FAQPage JSON-LD read them).
+  // On phones (≤640px) they become a card deck: one open question at a time, a progress bar, prev / next
+  // buttons and swipe. Wider screens keep the plain list.
+  function initQaCards() {
+    var sec = $('#quick-answers'), list = sec && $('.qa-list', sec);
+    if (!sec || !list) return;
+    var items = $$('.qa', list), mq = window.matchMedia('(max-width: 640px)'), cur = 0, on = false;
+    if (items.length < 2) return;
+    var prog = document.createElement('div'); prog.className = 'qa-prog'; prog.setAttribute('aria-hidden', 'true');
+    prog.innerHTML = '<span data-qa-count></span><span class="qa-bar"><i data-qa-bar></i></span>';
+    var nav = document.createElement('div'); nav.className = 'qa-nav';
+    nav.innerHTML = '<button class="round-btn" type="button" data-qa-prev aria-label="Previous question"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span aria-live="polite" data-qa-live></span><button class="round-btn" type="button" data-qa-next aria-label="Next question"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
+    list.parentNode.insertBefore(prog, list); list.parentNode.insertBefore(nav, list.nextSibling);
+    var cnt = $('[data-qa-count]', prog), bar = $('[data-qa-bar]', prog), live = $('[data-qa-live]', nav);
+    function pad(x) { return (x < 10 ? '0' : '') + x; }
+    function more(d) {
+      var p = $('.qa-a p', d); if (!p || $('.qa-more', d)) return;
+      if (p.scrollHeight <= p.clientHeight + 2) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'qa-more'; b.textContent = 'Read the full answer';
+      b.addEventListener('click', function () { var full = d.classList.toggle('full'); b.textContent = full ? 'Show less' : 'Read the full answer'; });
+      p.parentNode.appendChild(b);
+    }
+    function show(i, dir) {
+      cur = (i + items.length) % items.length;
+      items.forEach(function (d, k) { d.classList.toggle('cur', k === cur); d.classList.toggle('back', k === cur && dir < 0); d.classList.remove('full'); var b = $('.qa-more', d); if (b) b.textContent = 'Read the full answer'; });
+      cnt.textContent = pad(cur + 1) + ' / ' + pad(items.length);
+      bar.style.width = ((cur + 1) / items.length * 100) + '%';
+      live.textContent = cur === 0 ? 'Swipe for the next question' : 'Question ' + (cur + 1) + ' of ' + items.length;
+      more(items[cur]);
+    }
+    function set() {
+      if (mq.matches === on) return; on = mq.matches;
+      sec.classList.toggle('qa-cards', on);
+      items.forEach(function (d) { d.open = on; });   // cards always show their answer; the list starts closed
+      if (on) show(cur, 0); else items.forEach(function (d) { d.classList.remove('cur', 'back', 'full'); });
+    }
+    $('[data-qa-prev]', nav).addEventListener('click', function () { show(cur - 1, -1); });
+    $('[data-qa-next]', nav).addEventListener('click', function () { show(cur + 1, 1); });
+    // in card mode the question line doesn't fold its card shut
+    items.forEach(function (d) { $('summary', d).addEventListener('click', function (e) { if (on) e.preventDefault(); }); });
+    var x0 = null, y0 = 0;
+    list.addEventListener('touchstart', function (e) { if (!on) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    list.addEventListener('touchend', function (e) {
+      if (!on || x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.3) show(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+    }, { passive: true });
+    if (mq.addEventListener) mq.addEventListener('change', set); else if (mq.addListener) mq.addListener(set);
+    set();
   }
 
   /* ---------------------------------------------------------- 06 FAQ: a deck of question cards */
@@ -1341,14 +1415,14 @@
     function remote(msgs) {
       var ctl = window.AbortController ? new AbortController() : null;
       var to = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
-      return fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ messages: msgs }), signal: ctl ? ctl.signal : undefined })
+      return fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ messages: msgs, region: window.TCRG ? TCRG.r : 'in' }), signal: ctl ? ctl.signal : undefined })
         .then(function (r) { if (r.status === 429) return { answer: 'You\'re asking quickly! Give me a moment and try again, or [book free counselling](#lead-form).' }; if (!r.ok) throw new Error('down'); return r.json(); })
         .then(function (d) { if (!d || !d.answer) throw new Error('empty'); return d.answer; })
         .finally(function () { clearTimeout(to); });
     }
     function local(q) {
       return ensureLocal().then(function () {
-        return new Promise(function (res) { setTimeout(function () { res(window.TuteeLocalAI ? window.TuteeLocalAI.answer(q) : { text: 'I can\'t load my notes right now. Call **+91 7358364959** or [book free counselling](#lead-form).' }); }, 380); });
+        return new Promise(function (res) { setTimeout(function () { res(window.TuteeLocalAI ? window.TuteeLocalAI.answer(q) : { text: 'I can\'t load my notes right now. Call **' + (window.TCRG ? TCRG.tel : '+91 7358364959') + '** or [book free counselling](#lead-form).' }); }, 380); });
       });
     }
     function ask(q) {
@@ -1424,7 +1498,11 @@
     var c = navigator.connection || {};
     if (REDUCED || c.saveData || /(^|-)2g$/.test(c.effectiveType || '')) return;   // the poster stays: no data spent
     var small = Math.min(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1) < 1100 || /3g$/.test(c.effectiveType || '');
-    var src = v.getAttribute(small ? 'data-sd' : 'data-hd');
+    // phones held upright get a portrait cut of the 1080p master (608×1080): the full source detail
+    // for the part of the frame a phone actually shows, instead of an upscaled crop of the 720p file
+    var portrait = window.innerWidth < 768 && window.innerHeight > window.innerWidth && v.getAttribute('data-mobile');
+    if (portrait && v.getAttribute('data-mobile-poster')) v.setAttribute('poster', v.getAttribute('data-mobile-poster'));
+    var src = portrait ? v.getAttribute('data-mobile') : v.getAttribute(small ? 'data-sd' : 'data-hd');
     var started = false, visible = true;
     function start() {
       if (started || (MOTION && MOTION.matches)) return; started = true;
@@ -1541,7 +1619,7 @@
   function init() {
     initNav(); initReveal(); initCounters(); initRipple(); initParallax();
     initStage(); initDots(); initWipe();
-    initTide(); initRoute(); initBottles(); initFit(); initSpotlight(); initDeck(); initDesk(); initWire(); initAI(); initLoans(); initHeroVideo(); initGovernor(); initAnchors(); initScrollUi(); initCanvases(); initForms(); initYear();
+    initTide(); initRoute(); initBottles(); initFit(); initSpotlight(); initQaCards(); initDeck(); initDesk(); initWire(); initAI(); initLoans(); initHeroVideo(); initGovernor(); initAnchors(); initScrollUi(); initCanvases(); initForms(); initYear();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

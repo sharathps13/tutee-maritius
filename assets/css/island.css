@@ -355,6 +355,15 @@ mark { background: #fff1b8; color: inherit; border-radius: 3px; padding: 0 1px; 
 @keyframes flutter { to { transform: skewY(-1.2deg) scaleX(.985); } }
 .flag.to-left.on { animation-name: flutter-l; } @keyframes flutter-l { to { transform: skewY(1.2deg) scaleX(.985); } }
 .flag.centre.on { animation: none; }
+.flag-toggle { position: absolute; z-index: 2; top: .6rem; right: .6rem; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(11, 42, 58, .16); background: #fff; color: var(--deep); display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 10px -6px rgba(3, 40, 60, .5); }
+.flag-toggle svg { width: 16px; height: 16px; transition: transform .3s var(--ease); }
+.flag-toggle:hover { background: var(--sand-100); }
+.flag.to-left { padding-right: 3.2rem; }
+.flag.min { cursor: pointer; padding-top: .8rem; padding-bottom: .8rem; }
+.flag.min .flag-toggle { top: 50%; margin-top: -17px; }
+.flag.min .flag-toggle svg { transform: rotate(180deg); }
+.flag.min h3 { margin: .1rem 0 0; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flag.min p { display: none; }
 .flag-num { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--coral); }
 .flag h3 { margin: .25rem 0 .4rem; font-size: 1.2rem; line-height: 1.2; letter-spacing: -.02em; }
 .flag p { margin: 0; font-size: .95rem; line-height: 1.55; color: var(--ink-soft); }
@@ -484,6 +493,7 @@ mark { background: #fff1b8; color: inherit; border-radius: 3px; padding: 0 1px; 
 .home .hero { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(300px, 1fr); color: var(--deep); overflow: hidden; isolation: isolate; background: var(--deep); }
 .home .hero-media { position: absolute; inset: 0; z-index: 0; background: var(--deep) url("../video/island-hero.webp") center / cover no-repeat; }
 .home .hero-video { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 767px) and (orientation: portrait) { .home .hero-media { background-image: url("../video/island-hero-mobile.webp"); } }
 .cut { grid-column: 1; z-index: 1; background: var(--sandy); mix-blend-mode: screen; pointer-events: none; }
 .cut-1 { grid-row: 1; }
 .cut-2 { grid-row: 2; text-align: center; overflow: hidden; }
@@ -1631,3 +1641,81 @@ mark.scribble::after { content: ""; position: absolute; left: -.06em; right: -.0
   .hero-video, .desk-video { display: none; }
 }
 @media (max-width: 767px) { .cmp-peek { display: none; } }
+
+/* ============================================================ phone layouts chosen 23 Dec 2026
+   04 Register: B "subject grid"   05 Student stories: B "reviewer strip"   Quick answers: B "question cards".
+   Phones only (≤640px); tablets and desktop keep their layouts. */
+.spot-faces, .qa-prog, .qa-nav { display: none; }
+@media (max-width: 640px) {
+  /* ---- 04 Register: the eight subjects as tiles with their counts; the chosen one's institutions below */
+  .inst .reg-facts { display: grid !important; grid-template-columns: auto auto auto; justify-content: start; gap: 1.1rem; margin: .5rem 0 .75rem !important; }
+  .inst .reg-facts li { display: block; padding: 0 !important; background: none; border: 0; border-radius: 0; }
+  .inst .reg-facts b { display: block; font-size: 1.35rem; line-height: 1.05; }
+  .inst .reg-facts span { display: block; font-size: .68rem; line-height: 1.2; max-width: 9em; color: #e6f6f4; }
+  .inst .fit { background: none; box-shadow: none; padding: 0 !important; border-radius: 0; color: #fff; }
+  .inst .fit-head { display: none; }
+  .inst .fit-chips { display: grid !important; grid-template-columns: 1fr 1fr; gap: .4rem !important; margin: .1rem 0 .55rem !important; padding: 0 !important; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .inst .fit-chip { display: flex; justify-content: space-between; align-items: flex-end; gap: .4rem; min-height: 46px; padding: .5rem .55rem .5rem .75rem !important; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .24); background: rgba(255, 255, 255, .1); color: #fff; font-size: .72rem !important; line-height: 1.2; text-align: left; white-space: normal; }
+  .inst .fit-chip::after { content: attr(data-n); flex: none; font-family: var(--display); font-weight: 800; font-size: 1.45rem; line-height: 1; letter-spacing: -.04em; color: var(--lime); }
+  .inst .fit-chip.on { background: var(--lime); border-color: var(--lime); color: var(--deep); }
+  .inst .fit-chip.on::after { color: var(--deep); }
+  .inst .fit-chip:hover { transform: none; }
+  .inst .fit-result { border-top: 0; padding-top: 0 !important; font-size: .78rem; line-height: 1.4; color: #dff3ef; }
+  .inst .fit-count { display: inline; }
+  .inst .fit-count b, .inst .fit-count span { display: inline; font: 700 .8rem/1.4 var(--font); letter-spacing: 0; color: #fff; }
+  .inst .fit-count b::after { content: " "; }
+  .inst .fit-count span::after { content: ":"; }
+  .inst .fit-names { display: inline !important; margin: 0 !important; padding: 0; min-height: 0; }
+  .inst .fit-names li { display: inline; font-size: .78rem !important; font-weight: 500; color: #dff3ef; animation: none; }
+  .inst .fit-names li::before { display: none; }
+  .inst .fit-names li:not(:last-child)::after { content: ", "; }
+  .inst .fit-link { display: flex; justify-content: center; align-items: center; gap: .5rem; min-height: 44px; margin-top: .65rem; border: 0; border-radius: 999px; padding: 0 1rem; background: var(--lime); color: var(--deep); font-size: .92rem; box-shadow: 0 12px 26px -14px rgba(168, 216, 70, .9); }
+  .inst .reg-lead { margin-top: .45rem !important; }
+  .inst .fit-link { margin-top: .5rem; }
+
+  /* ---- 05 Student stories: one review at a time, the five reviewers as faces underneath */
+  .reviews .spot-nav { display: none !important; }
+  .reviews .spotlight { text-align: left; padding: 1.5rem 1.1rem 1rem; }
+  .reviews .spotlight::before { left: 1.1rem; transform: none; }
+  .reviews .spot-who { display: flex; }
+  .reviews .spot-who .spot-av { display: none; }
+  .reviews .spot-faces { display: flex; justify-content: space-between; gap: .3rem; margin: .9rem 0 0; padding: 0 .1rem; }
+  .spot-face { display: flex; flex-direction: column; align-items: center; gap: .3rem; flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; color: #c9d8e2; font: 700 .64rem/1.1 var(--font); cursor: pointer; }
+  .spot-face .spot-av { width: 44px; height: 44px; font-size: .85rem; opacity: .6; transition: opacity .25s ease, box-shadow .25s ease; }
+  .spot-face small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; }
+  .spot-face[aria-pressed="true"] { color: #fff; }
+  .spot-face[aria-pressed="true"] .spot-av { opacity: 1; box-shadow: 0 0 0 3px #0a1f3c, 0 0 0 5px var(--sun); }
+  .reviews .tcr-summary { gap: .15rem .6rem; margin-bottom: 1.7rem !important; }
+  .reviews .spotlight::before { font-size: 4.4rem; top: -.36em; }
+  .reviews .tcr-line { display: none; }
+
+  /* ---- Quick answers: one question per card, with a progress bar and prev / next (swipe works too) */
+  .answers.qa-cards .qa-prog { display: flex; align-items: center; gap: .7rem; margin: .2rem 0 .7rem; font: 800 .78rem/1 var(--display); letter-spacing: .04em; color: var(--deep); font-variant-numeric: tabular-nums; }
+  .answers.qa-cards .qa-bar { position: relative; flex: 1; height: 5px; border-radius: 5px; background: rgba(5, 42, 51, .12); overflow: hidden; }
+  .answers.qa-cards .qa-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--coral); transition: width .35s var(--ease); }
+  .answers.qa-cards .qa-list { position: relative; display: block; padding-bottom: 22px; touch-action: pan-y; }
+  .answers.qa-cards .qa-list::before, .answers.qa-cards .qa-list::after { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 22px; border-radius: 24px; background: #fff; box-shadow: 0 18px 40px -26px rgba(6, 50, 74, .6); }
+  .answers.qa-cards .qa-list::before { transform: translateY(20px) scale(.9); opacity: .35; }
+  .answers.qa-cards .qa-list::after { transform: translateY(10px) scale(.95); opacity: .6; }
+  .answers.qa-cards .qa { display: none; position: relative; z-index: 1; border: 0; border-radius: 24px; background: #fff; box-shadow: 0 18px 40px -24px rgba(6, 50, 74, .6); }
+  .answers.qa-cards .qa.cur { display: block; animation: qaIn .35s var(--ease) both; }
+  .answers.qa-cards .qa.cur.back { animation-name: qaBack; }
+  .answers.qa-cards .qa summary { display: block; padding: 1.15rem 1.15rem .55rem; cursor: default; pointer-events: none; }
+  .answers.qa-cards .qa summary::after { display: none; }
+  .answers.qa-cards .qa-n { display: block; font-size: .8rem; letter-spacing: .1em; color: var(--coral); }
+  .answers.qa-cards .qa-q { display: block; margin-top: .25rem; font: 800 1.22rem/1.15 var(--display); font-stretch: 92%; letter-spacing: -.025em; color: var(--deep); }
+  .answers.qa-cards .qa-a { padding: 0 1.15rem 1.1rem; }
+  .answers.qa-cards .qa-a p { font-size: .84rem; line-height: 1.55; color: var(--ink-soft); }
+  .answers.qa-cards .qa:not(.full) .qa-a p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+  .answers.qa-cards .qa-more { margin-top: .45rem; padding: .2rem 0; border: 0; background: none; font: 700 .8rem var(--font); color: var(--deep); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .answers.qa-cards .qa-nav { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .55rem; }
+  .answers.qa-cards .qa-nav .round-btn { color: var(--deep); width: 44px; height: 44px; }
+  .answers.qa-cards .qa-nav span { font-size: .74rem; font-weight: 700; color: var(--ink-soft); text-align: center; }
+  .answers.qa-cards .qa-cta { margin-top: .6rem; }
+}
+@keyframes qaIn { from { opacity: 0; transform: translateX(28px); } }
+@keyframes qaBack { from { opacity: 0; transform: translateX(-28px); } }
+@media (max-width: 640px) and (max-height: 700px) {
+  .inst .fit-chip { min-height: 42px; padding-block: .4rem !important; }
+  .inst .reg-facts { margin: .35rem 0 .55rem !important; }
+}

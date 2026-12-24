@@ -1,13 +1,16 @@
 /* "Wait! Are you sure you want to go?" — the same card as the Singapore page (sgtutee.netlify.app, sg-leave.js),
    worded for Mauritius.
 
-   Browsers never let a page restyle or reword their own "Leave site?" box, so this page doesn't use it at all.
-   Instead the styled card opens at the moment a visitor is about to leave:
-     - desktop: the pointer leaves the window through the top edge (towards the tab bar or the close button);
-     - phones and tablets (no pointer to watch): the visitor switches to another app or tab and comes back.
-   It opens at most once per visit (per browser tab), never before the visitor has spent a few seconds on the page,
-   and never once the enquiry has been sent. "Finish my enquiry" takes them to the form and puts the cursor in the
-   first empty field; ✕, "No thanks, I'll leave", Esc or a click outside closes it. */
+   Browsers never let a page show its own box when a tab or window is actually closed (only their plain
+   "Leave site?" dialog, which this page doesn't use). So the card opens only at the moments a visitor is
+   on their way out:
+     - computers: the pointer leaves the window through the top edge, towards the tab bar or close button;
+     - phones and tablets: the visitor presses Back to leave the page. A single extra history step is added
+       at their first tap; Back from it opens the card, and "No thanks, I'll leave" then carries on back.
+   It never opens on switching tabs or apps and coming back. It opens at most once per visit (per browser tab),
+   never before the visitor has spent a few seconds on the page, and never once the enquiry has been sent.
+   "Finish my enquiry" takes them to the form and puts the cursor in the first empty field; ✕, Esc or a click
+   outside closes it. */
 (function () {
   'use strict';
   var form = document.getElementById('lead-form');
@@ -55,8 +58,10 @@
     link.click(); link.remove();
     setTimeout(function () { try { need.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 900);
   }
-  function show() {
-    if (!ready()) return;
+  var viaBack = false;
+  function show(fromBack) {
+    if (!ready()) return false;
+    viaBack = !!fromBack;
     shown = true; try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* ignore */ }
     if (!document.getElementById('lv-css')) { var s = document.createElement('style'); s.id = 'lv-css'; s.textContent = css; document.head.appendChild(s); }
     var nameEl = document.getElementById('f-name'), first = nameEl ? (nameEl.value.trim().split(/\s+/)[0] || '') : '';
@@ -70,16 +75,36 @@
     modal.querySelector('.lv-go').textContent = engaged ? 'Finish my enquiry' : 'Start my free enquiry';
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
     modal.querySelector('.lv-x').addEventListener('click', close);
-    modal.querySelector('.lv-no').addEventListener('click', close);
+    modal.querySelector('.lv-no').addEventListener('click', function () { var back = viaBack; close(); if (back) history.back(); });
     modal.querySelector('.lv-go').addEventListener('click', finish);
     document.body.appendChild(modal); document.addEventListener('keydown', onKey, true);
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (modal) modal.classList.add('on'); }); });
     modal.querySelector('.lv-go').focus({ preventScroll: true });
+    return true;
   }
   window.TCLeave = { show: function () { t0 = 0; shown = false; show(); } };   // for testing from the console
 
-  // desktop exit intent: the pointer leaves the page through the top edge
-  document.addEventListener('mouseout', function (e) { if (!e.relatedTarget && e.clientY <= 0) show(); });
-  // phones and tablets: show it when the visitor switches away and comes back
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && matchMedia('(pointer: coarse)').matches) show(); });
+  // computers: the pointer leaves the page through the top edge (towards the tabs or the close button)
+  var fine = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (fine) document.addEventListener('mouseout', function (e) { if (!e.relatedTarget && e.clientY <= 0) show(); });
+
+  // phones and tablets: Back to leave. The page's own entry is marked "base"; one "guard" entry is added on
+  // the first tap (browsers only honour a history step added after a real tap). In-page links (#lead-form and
+  // the like) add ordinary entries after it, so Back through those never opens the card; only stepping back
+  // past the guard to the base entry does.
+  if (!fine && !shown && window.history && history.pushState) {
+    try { history.replaceState(Object.assign({}, history.state, { tcLeave: 'base' }), ''); } catch (e) { /* ignore */ }
+    var armed = false;
+    var arm = function () {
+      if (armed || shown) return; armed = true;
+      try { history.pushState({ tcLeave: 'guard' }, '', location.href); } catch (e) { /* ignore */ }
+      document.removeEventListener('pointerdown', arm, true);
+    };
+    document.addEventListener('pointerdown', arm, true);
+    window.addEventListener('popstate', function (e) {
+      if (!armed || !e.state || e.state.tcLeave !== 'base') return;
+      armed = false;
+      if (!show(true)) history.back();   // too early, or already seen / sent: let them leave as normal
+    });
+  }
 })();

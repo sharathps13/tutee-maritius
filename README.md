@@ -404,3 +404,18 @@ Never put the key in the repository or in browser code.
   - Nine "Quick Answers" are `<details>` (section `#quick-answers`). Their text must stay identical to the `FAQPage` JSON-LD: change both together. Each answer's first sentence is a 40–60 word direct answer.
   - The four buoy facts are also in a visually hidden `<dl>` that the buoys reference with `aria-describedby`.
   - The pebbles, route stops and flip-card answers were already HTML text.
+
+## India and UAE versions
+
+One page, two versions: visitors in the UAE see UAE wording, phone, WhatsApp, form country code and office order;
+India and every other country see the India version. Added December 2026, same scheme as the Australia site.
+
+- `netlify/edge-functions/region.js` writes `data-region="ae"` or `"in"` on `<html>`. Order: `?region=ae` / `?region=in`
+  in the address, then the visitor's own choice (cookie `tc_uae` / `tc_india`), then Netlify's country, else India.
+- `assets/js/region.js` (in `<head>`, before the other scripts) applies it, removes the wording that doesn't apply, and
+  holds `PHRASES`: the India phrase and its UAE replacement for text built by JavaScript.
+- In `island.html` and `island-institutions.html`, `<span data-rg="in">` and `<span data-rg="ae">` hold the two versions of a sentence. Edit both.
+- Tutee AI: the page sends `region` to `/api/ask`, and `ask.mjs` adds a fixed UAE note to its instructions for `ae`.
+- To check either version from anywhere, open the page with `?region=ae` or `?region=in`.
+- Rules that depend on nationality (dependants, Graduate Pass, scholarships, loans) say so in the UAE version. Don't
+  replace that with a yes or no: people in the UAE hold many passports.
