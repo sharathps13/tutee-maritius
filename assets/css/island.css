@@ -3,6 +3,188 @@
    site's CSP (default-src 'self'). Animated backgrounds are drawn by
    assets/js/island.js on <canvas data-bg="…">. */
 
+/* Quicksand, the body face: the same @font-face rules as assets/css/quicksand.css, kept here so the
+   page needs one render-blocking stylesheet request fewer (both files sit in assets/css, so the paths match). */
+/* Quicksand - Vietnamese */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+    src: url('../fonts/quicksand-vietnamese.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+/* Quicksand - Latin Extended */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+    src: url('../fonts/quicksand-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Quicksand - Latin */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+    src: url('../fonts/quicksand-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Quicksand - Vietnamese */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/quicksand-vietnamese.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+/* Quicksand - Latin Extended */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/quicksand-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Quicksand - Latin */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/quicksand-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Quicksand - Vietnamese */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/quicksand-vietnamese.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+/* Quicksand - Latin Extended */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/quicksand-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Quicksand - Latin */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/quicksand-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Quicksand - Vietnamese */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/quicksand-vietnamese.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+/* Quicksand - Latin Extended */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/quicksand-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Quicksand - Latin */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/quicksand-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Quicksand - Vietnamese */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/quicksand-vietnamese.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+/* Quicksand - Latin Extended */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/quicksand-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Quicksand - Latin */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/quicksand-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Weight 800 - Vietnamese */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url('../fonts/quicksand-vietnamese.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+/* Weight 800 - Latin Extended */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url('../fonts/quicksand-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Weight 800 - Latin */
+@font-face {
+    font-family: 'Quicksand';
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url('../fonts/quicksand-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Layout concept: each section is a different place on the island —
    lagoon (postcards), open sea (chart), night water (budget), shoreline
    (bottles), reef current (register), sand (FAQ), sunset (contact). */
@@ -162,6 +344,7 @@ section { position: relative; }
 .eyebrow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 4px rgba(255, 111, 78, .3); animation: beacon 2.4s ease-in-out infinite; }
 .dir-hero { position: relative; overflow: hidden; color: var(--white); background: var(--ocean-900); padding: clamp(130px, 18vh, 170px) 0 clamp(60px, 8vw, 90px); }
 .dir-hero-media { position: absolute; inset: 0; background: url("../video/island-hero.jpg") 50% 60% / cover no-repeat; animation: kenburns 40s ease-in-out infinite alternate; will-change: transform; transform: translateZ(0); }
+.dir-hero-media { background-image: image-set(url("../video/island-hero.avif") type("image/avif"), url("../video/island-hero.jpg") type("image/jpeg")); }   /* same picture, AVIF where supported */
 @keyframes kenburns { to { transform: scale(1.1) translate3d(-2%, -2%, 0); } }
 .dir-hero-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(3, 30, 44, .72) 0%, rgba(3, 30, 44, .45) 38%, rgba(3, 30, 44, 0) 70%), linear-gradient(180deg, rgba(3, 30, 44, .35) 0%, rgba(3, 30, 44, 0) 30%, rgba(3, 30, 44, 0) 80%, rgba(3, 30, 44, .3) 100%); }
 .dir-hero h1, .dir-hero p, .dir-hero .back-link { text-shadow: 0 2px 18px rgba(0, 0, 0, .35); }
@@ -469,11 +652,23 @@ mark { background: #fff1b8; color: inherit; border-radius: 3px; padding: 0 1px; 
 .reveal.in { opacity: 1; transform: none; }
 .reveal.d1 { transition-delay: .08s; } .reveal.d2 { transition-delay: .16s; } .reveal.d3 { transition-delay: .24s; } .reveal.d4 { transition-delay: .32s; }
 .no-js .reveal { opacity: 1; transform: none; filter: none; }
+/* The first screen (hero) plays the same rise-in straight from the first paint, in CSS, instead of waiting for
+   island.js to load and add .in: the headline and pitch are the page's largest content, so they shouldn't hang on a
+   script download. Same distance, durations, easings and delays as the transition above. */
+.hero .reveal, .hero .reveal.in { opacity: 1; transform: none; transition: none; animation: rise-fade .9s ease both, rise-move .9s var(--ease) both; }
+.hero .reveal.d1 { animation-delay: .08s; } .hero .reveal.d2 { animation-delay: .16s; } .hero .reveal.d3 { animation-delay: .24s; } .hero .reveal.d4 { animation-delay: .32s; }
+@keyframes rise-fade { from { opacity: 0; } }
+@keyframes rise-move { from { transform: translate3d(0, 34px, 0); } }
 
 /* ============================================================ LANDING PAGE (body.home)
    Editorial island look: Bricolage Grotesque display type, organic pebble shapes,
    lime + coral accents. The directory page keeps its own look. */
-@font-face { font-family: "Bricolage"; src: url("../fonts/bricolage-latin.woff2") format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
+/* Bricolage in two files cut from the same font (outlines, kerning and variation axes unchanged; unused
+   OpenType features such as fractions and superiors dropped): the core file has every character the page sets in
+   this face (basic Latin, dashes, curly quotes), so it is the only one that loads; the -ext file (accented letters,
+   currency and other symbols) is fetched only if one of those characters ever appears in a heading. */
+@font-face { font-family: "Bricolage"; src: url("../fonts/bricolage-latin.woff2") format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; unicode-range: U+0020-007E, U+00A0, U+00B7, U+00D7, U+2013-2014, U+2018-201D, U+2022, U+2026, U+2191, U+2193, U+2212; }
+@font-face { font-family: "Bricolage"; src: url("../fonts/bricolage-latin-ext.woff2") format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; unicode-range: U+00A1-00A3, U+00A5-00AC, U+00AE-00B6, U+00B8-00D6, U+00D8-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+2000-200B, U+2016, U+201E, U+2020-2021, U+202F-2030, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122; }
 .home { --display: "Bricolage", "Quicksand", system-ui, sans-serif; --lime: #c9f26b; --lime-600: #a8d846; --palm: #1f6f50; --deep: #052a33; --sandy: #f6efe2; background: transparent; }
 .home h1, .home h2, .home h3, .home .pitch-big, .home .ix-t, .home .reg-num, .home .cut-word, .home .tdot, .home .pb-num { font-family: var(--display); }
 .home h2 { font-weight: 800; font-stretch: 88%; letter-spacing: -.035em; line-height: .98; }
@@ -492,8 +687,10 @@ mark { background: #fff1b8; color: inherit; border-radius: 3px; padding: 0 1px; 
 /* ------------------------------------------------------------ HERO: the island through the letters */
 .home .hero { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(300px, 1fr); color: var(--deep); overflow: hidden; isolation: isolate; background: var(--deep); }
 .home .hero-media { position: absolute; inset: 0; z-index: 0; background: var(--deep) url("../video/island-hero.webp") center / cover no-repeat; }
+/* AVIF copy of the same still where the browser takes it (smaller at equal or better fidelity); others keep the WebP */
+.home .hero-media { background-image: image-set(url("../video/island-hero.avif") type("image/avif"), url("../video/island-hero.webp") type("image/webp")); }
 .home .hero-video { width: 100%; height: 100%; object-fit: cover; }
-@media (max-width: 767px) and (orientation: portrait) { .home .hero-media { background-image: url("../video/island-hero-mobile.webp"); } }
+@media (max-width: 767px) and (orientation: portrait) { .home .hero-media { background-image: url("../video/island-hero-mobile.webp"); background-image: image-set(url("../video/island-hero-mobile.avif") type("image/avif"), url("../video/island-hero-mobile.webp") type("image/webp")); } }
 .cut { grid-column: 1; z-index: 1; background: var(--sandy); mix-blend-mode: screen; pointer-events: none; }
 .cut-1 { grid-row: 1; }
 .cut-2 { grid-row: 2; text-align: center; overflow: hidden; }
@@ -925,7 +1122,18 @@ mark.scribble::after { content: ""; position: absolute; left: -.06em; right: -.0
 .home #loans { contain-intrinsic-size: auto 420px; }
 .home #contact { contain-intrinsic-size: auto 900px; }
 .home .footer { contain-intrinsic-size: auto 420px; }
-.cv-off .home #reviews, .cv-off .home #faq, .cv-off .home #loans, .cv-off .home #contact, .cv-off .home .footer, .cv-off .home .tcf { content-visibility: visible; }
+/* Dec 2026: four more far-down sections skip rendering until they come near the screen. Each section already
+   clips its overflow (.section { overflow: hidden }) and holds no fixed-position children, so containment changes
+   nothing that shows; the first screen just has far less to lay out. Sizes are the sections' real heights, used only
+   until each one has been shown once (then the browser remembers the real size: "auto"). */
+.home #know, .home #institutions, .home #glance, .home #quick-answers { content-visibility: auto; }
+.home #know { contain-intrinsic-size: auto 1300px; }
+.home #institutions { contain-intrinsic-size: auto 1050px; }
+.home #glance { contain-intrinsic-size: auto 1040px; }
+.home #quick-answers { contain-intrinsic-size: auto 1000px; }
+@media (max-width: 640px) { .home #know, .home #institutions, .home #glance, .home #quick-answers { contain-intrinsic-size: auto 100svh; } }
+.cv-off .home #reviews, .cv-off .home #faq, .cv-off .home #loans, .cv-off .home #contact, .cv-off .home .footer, .cv-off .home .tcf,
+.cv-off .home #know, .cv-off .home #institutions, .cv-off .home #glance, .cv-off .home #quick-answers { content-visibility: visible; }
 .home .tcf { contain-intrinsic-size: auto 720px; }
 /* Phones: lighter glass (backdrop blur is the costliest effect on mobile GPUs). */
 @media (max-width: 760px) {
@@ -1114,6 +1322,7 @@ mark.scribble::after { content: ""; position: absolute; left: -.06em; right: -.0
 @media (hover: none) {
   .t-hover { display: none; } .t-touch { display: inline; }
   .reveal { transition-duration: .5s; }
+  .hero .reveal, .hero .reveal.in { animation-duration: .5s; }
   .btn:hover, .ai-launch:hover { transform: none; }
 }
 

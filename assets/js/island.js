@@ -26,23 +26,80 @@
   }
   function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 
+  /* Page geometry for the scroll handlers. The nav, the morphing background, the compass and the bottom bar all
+     need to know where the sections are on every scroll frame; reading getBoundingClientRect() there forces the
+     browser to recalculate layout mid-frame. Instead, each element's position on the page is measured once and
+     kept until something actually changes size (ResizeObserver on the page and on each tracked element, window
+     resize, web fonts arriving), and the on-screen position is worked out from scrollY. */
+  /* One scroll loop for every scroll-driven feature: a scroll event only books the next animation frame; in that
+     frame scrollY and the window height are read once, then each feature runs with them. Reading those values
+     (or any layout) after another feature has changed a style makes the browser recalculate layout on the spot,
+     so nothing reads the page directly in here: positions come from geo below. */
+  var frame = (function () {
+    var subs = [], pending = false, inFrame = false, y = 0, vh = 0;   // filled in each frame (reading them now would force an early layout)
+    function run() {
+      pending = false; y = window.scrollY; vh = window.innerHeight; inFrame = true;
+      for (var i = 0; i < subs.length; i++) { try { subs[i](y, vh); } catch (e) { if (window.console) console.error(e); } }
+      inFrame = false;
+    }
+    window.addEventListener('scroll', function () { if (!pending) { pending = true; requestAnimationFrame(run); } }, { passive: true });
+    return {
+      on: function (f) { subs.push(f); },
+      y: function () { return inFrame ? y : window.scrollY; },
+      vh: function () { return inFrame ? vh : window.innerHeight; }
+    };
+  })();
+
+  var geo = (function () {
+    var els = [], pos = [], dirty = true, docH = 0;
+    var ro = 'ResizeObserver' in window ? new ResizeObserver(function () { dirty = true; }) : null;
+    function refresh() {
+      var y = window.scrollY;
+      for (var i = 0; i < els.length; i++) { var r = els[i].getBoundingClientRect(); pos[i] = { top: r.top + y, bottom: r.bottom + y, height: r.height }; }
+      docH = document.documentElement.scrollHeight;
+      dirty = false;
+    }
+    function index(el) {
+      var i = els.indexOf(el);
+      if (i < 0) { i = els.push(el) - 1; if (ro) ro.observe(el); dirty = true; }
+      return i;
+    }
+    if (ro) { ro.observe(document.body); ro.observe(document.documentElement); }
+    window.addEventListener('resize', function () { dirty = true; });
+    window.addEventListener('load', function () { dirty = true; });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { dirty = true; });
+    return {
+      invalidate: function () { dirty = true; },
+      // the element's box relative to the viewport right now, like getBoundingClientRect() (top, bottom, height)
+      rect: function (el) {
+        var i = index(el);
+        if (dirty || !ro) refresh();
+        var p = pos[i], y = frame.y();
+        return { top: p.top - y, bottom: p.bottom - y, height: p.height };
+      },
+      // the page's full height (document scrollHeight), kept like the positions
+      docHeight: function () { if (dirty || !ro) refresh(); return docH; }
+    };
+  })();
+
+  // run fn when the browser is idle (or after `ms` at the latest)
+  function idle(fn, ms) { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: ms || 2000 }); else setTimeout(fn, 200); }
+
   /* ---------------------------------------------------------- nav */
   function initNav() {
     var nav = $('[data-nav]'), toggle = $('[data-nav-toggle]');
     if (!nav) return;
     var links = $$('[data-nav-links] a[href^="#"]');
     var sections = links.map(function (a) { return $(a.getAttribute('href')); });
-    var ticking = false;
     function update() {
-      ticking = false;
-      var y = window.scrollY;
+      var y = frame.y(), vh = frame.vh();
       nav.classList.toggle('scrolled', y > 40);
       var current = -1;
-      sections.forEach(function (s, i) { if (s && s.getBoundingClientRect().top < window.innerHeight * .4) current = i; });
+      sections.forEach(function (s, i) { if (s && geo.rect(s).top < vh * .4) current = i; });
       links.forEach(function (a, i) { a.classList.toggle('active', i === current); });
     }
     update();
-    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    frame.on(update);
     var drawer = $('[data-drawer]');
     if (toggle && drawer) {
       var openD = function () {
@@ -123,9 +180,7 @@
     $$('[data-parallax]').forEach(function (el) {
       var k = parseFloat(el.getAttribute('data-parallax')) || .2, active = true;
       onVisible(el.parentElement, function (v) { active = v; });
-      window.addEventListener('scroll', function () {
-        if (active) el.style.transform = 'translate3d(0,' + (window.scrollY * k).toFixed(1) + 'px,0)';
-      }, { passive: true });
+      frame.on(function (y) { if (active) el.style.transform = 'translate3d(0,' + (y * k).toFixed(1) + 'px,0)'; });
     });
   }
 
@@ -220,10 +275,12 @@
     if (!tide) return;
     var svg = $('.tide-svg', tide), line = $('[data-tide-line]', tide), ghost = $('[data-tide-ghost]', tide), boat = $('[data-tide-boat]', tide);
     var stops = $$('.tstop', tide), dots = stops.map(function (st) { return $('.tdot', st); });
-    var table = [], total = 0, dotLen = [], curL = 0, targetL = 0, raf = 0;
+    var table = [], total = 0, dotLen = [], stOff = [], curL = 0, targetL = 0, raf = 0, near = true;
 
     function layout() {
+      geo.invalidate();
       var tr = tide.getBoundingClientRect(), w = tr.width, h = tr.height;
+      stOff = stops.map(function (st) { return st.getBoundingClientRect().top - tr.top; });   // kept, so scrolling needn't measure
       svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
       var pts = dots.map(function (d) { var r = d.getBoundingClientRect(); return { x: r.left + r.width / 2 - tr.left, y: r.top + r.height / 2 - tr.top }; });
       var sway = w > 860 ? Math.min(90, w * .07) : 16;
@@ -240,7 +297,7 @@
       table = [];
       for (var k = 0, n = 240; k <= n; k++) { var L = total * k / n; table.push([L, line.getPointAtLength(L).y]); }
       dotLen = pts.map(function (p) { return lenAtY(p.y); });
-      measure(); curL = targetL; paint();
+      measure(tr.top); curL = targetL; paint();
     }
     function lenAtY(y) {
       if (!table.length) return 0;
@@ -250,10 +307,11 @@
       }
       return total;
     }
-    function measure() {
-      var tr = tide.getBoundingClientRect();
-      targetL = lenAtY(window.innerHeight * .58 - tr.top);
-      stops.forEach(function (st) { if (st.getBoundingClientRect().top < window.innerHeight * .85) st.classList.add('near'); });
+    function measure(top) {
+      if (top === undefined) top = geo.rect(tide).top;
+      var vh = frame.vh();
+      targetL = lenAtY(vh * .58 - top);
+      stops.forEach(function (st, i) { if (top + stOff[i] < vh * .85 && !st.classList.contains('near')) st.classList.add('near'); });
     }
     function paint() {
       line.style.strokeDashoffset = (total - curL).toFixed(1);
@@ -269,12 +327,22 @@
       if (Math.abs(d) > .5 && !REDUCED) { curL += d * .16; raf = requestAnimationFrame(tick); } else curL = targetL;
       paint();
     }
-    function onScroll() { measure(); if (!raf) raf = requestAnimationFrame(tick); }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', function () { requestAnimationFrame(layout); });
-    if ('ResizeObserver' in window) new ResizeObserver(function () { layout(); }).observe(tide);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
-    layout();
+    // only follows the scroll while the route is on or near the screen; it catches up when it comes back
+    function onScroll() { if (!near || !ready) return; measure(); if (!raf) raf = requestAnimationFrame(tick); }
+    frame.on(onScroll);
+    // Drawing the route (measuring every stop and sampling the curve) is the heaviest start-up job on a wide
+    // screen, so it waits for the first idle moment after load, or for the route coming within ~1.5 screens,
+    // whichever is first; until then nothing of it is on screen.
+    var ready = false;
+    function activate() { if (ready) return; ready = true; layout(); }
+    function relayout() { if (ready) layout(); }
+    onVisible(tide, function (v) { near = v; if (!ready) { if (v) activate(); return; } measure(); curL = targetL; paint(); }, { rootMargin: '400px 0px' });   // entering or leaving, 400px out of sight: jump to where the scroll is, exactly as if it had been following all along
+    var warm = onVisible(tide, function (v) { if (v) { activate(); if (warm) warm.disconnect(); } }, { rootMargin: '1500px 0px' });
+    idle(activate, 2500);
+    window.addEventListener('resize', function () { requestAnimationFrame(relayout); });
+    if ('ResizeObserver' in window) new ResizeObserver(relayout).observe(tide);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+    if (location.hash) activate();
   }
 
   /* ---------------------------------------------------------- 04 register: find your fit */
@@ -342,7 +410,15 @@
   }
 
   /* ---------------------------------------------------------- 05 reviews: spotlight + drifting notes */
+  // The reviews sit far down the page: their set-up (it measures the drifting rows and the spotlight text) waits
+  // until the section is within ~1.5 screens, so it costs nothing at load. The HTML already holds the reviews.
   function initSpotlight() {
+    var sec = $('[data-tc-reviews]');
+    if (!sec || !('IntersectionObserver' in window) || location.hash) { setupSpotlight(); return; }
+    var io = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { io.disconnect(); setupSpotlight(); } }, { rootMargin: '1500px 0px' });
+    io.observe(sec);
+  }
+  function setupSpotlight() {
     // Student stories: real Google reviews of Tutee Connect, in the lantern design.
     // The reviews are in the page (copied from the Google Maps listing); this reads them from the lanterns,
     // runs the spotlight and keeps both rows drifting. If /api/reviews answers (GOOGLE_PLACES_API_KEY set),
@@ -371,7 +447,7 @@
           '<small>' + T.stars(r.rating, 'Rated') + label(r) + '</small></span></div>' +
         (T.url(r.reviewUri) ? '<p class="spot-src">' + T.link(r, 'Read this review on Google Maps') + '</p>' : '');
       opened = false;
-      T.clamp($('#spot-text', body), innerWidth < 641 ? 4 : 6);
+      if (near) clampText(); else clamped = false;
       if (count) count.textContent = pad(cur + 1) + ' / ' + pad(R.length);
       if (faces) $$('.spot-face', faces).forEach(function (f, k) { f.setAttribute('aria-pressed', k === cur ? 'true' : 'false'); });
     }
@@ -402,6 +478,11 @@
     spot.addEventListener('focusin', function (e) { var kb = true; try { kb = e.target.matches(':focus-visible'); } catch (err) { /* older browser */ } if (kb) { kbFocus = true; auto(); } });
     spot.addEventListener('focusout', function (e) { if (!spot.contains(e.relatedTarget)) { kbFocus = false; auto(); } });
     onVisible(spot, function (v) { inView = v; auto(); });
+    // "Read more" needs the text measured, which is only cheap once the section is being rendered, so it is set
+    // as the spotlight comes within a few hundred pixels of the screen (before it can be seen)
+    var near = false, clamped = false;
+    function clampText() { T.clamp($('#spot-text', body), innerWidth < 641 ? 4 : 6); clamped = true; }
+    onVisible(spot, function (v) { near = v; if (v && !clamped) clampText(); }, { rootMargin: '500px 0px' });
 
     // ---- the two drifting rows of lanterns: even reviews on top, odd ones below (drifting the other way)
     function lantern(r, i, hidden) {
@@ -424,8 +505,10 @@
         track.innerHTML = unit;
         if (still) return;
         // the track scrolls a third of its width per loop, so it holds three identical runs,
-        // each at least a screen wide (copies are hidden from screen readers and the tab order)
-        var w = track.scrollWidth || 1, rep = Math.max(1, Math.ceil(drift.clientWidth / w));
+        // each at least a screen wide (copies are hidden from screen readers and the tab order). The run's width
+        // is reckoned from less than the narrowest lantern (230px plus its gap, phones) rather than measured, so setting up never
+        // forces a layout; a run can only come out longer than needed, and the drift speed doesn't depend on it.
+        var rep = Math.max(1, Math.ceil(window.innerWidth / (idx.length * 200)));
         var copy = idx.map(function (i) { return lantern(R[i], i, true); }).join('');
         var html = unit; for (var n = 1; n < rep * 3; n++) html += copy;
         track.innerHTML = html;
@@ -456,7 +539,6 @@
       var io = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { io.disconnect(); start(); } }, { rootMargin: '1200px 0px' });
       io.observe(section);
     } else start();
-    T.clamp($('#spot-text', body), innerWidth < 641 ? 4 : 6);
   }
 
   /* ---------------------------------------------------------- Quick answers on phones: one question per card */
@@ -474,6 +556,10 @@
     nav.innerHTML = '<button class="round-btn" type="button" data-qa-prev aria-label="Previous question"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span aria-live="polite" data-qa-live></span><button class="round-btn" type="button" data-qa-next aria-label="Next question"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
     list.parentNode.insertBefore(prog, list); list.parentNode.insertBefore(nav, list.nextSibling);
     var cnt = $('[data-qa-count]', prog), bar = $('[data-qa-bar]', prog), live = $('[data-qa-live]', nav);
+    // "Read the full answer" needs the answer measured; that waits until the section is within 500px of the
+    // screen (it is skipped by the browser until then, and measuring it early would force it to be laid out)
+    var qaNear = !('IntersectionObserver' in window);
+    onVisible(sec, function (v) { if (v && !qaNear) { qaNear = true; if (on) more(items[cur]); } }, { rootMargin: '500px 0px' });
     function pad(x) { return (x < 10 ? '0' : '') + x; }
     function more(d) {
       var p = $('.qa-a p', d); if (!p || $('.qa-more', d)) return;
@@ -488,7 +574,7 @@
       cnt.textContent = pad(cur + 1) + ' / ' + pad(items.length);
       bar.style.width = ((cur + 1) / items.length * 100) + '%';
       live.textContent = cur === 0 ? 'Swipe for the next question' : 'Question ' + (cur + 1) + ' of ' + items.length;
-      more(items[cur]);
+      if (qaNear) more(items[cur]);
     }
     function set() {
       if (mq.matches === on) return; on = mq.matches;
@@ -616,6 +702,8 @@
     });
     // the Mauritius clip only plays while the desk is on screen
     var vid = $('[data-desk-video]', form);
+    // its poster is fetched only as the desk comes near, not with the first screen
+    if (vid && vid.getAttribute('data-poster')) { var pio = onVisible(form, function (v) { if (v) { vid.setAttribute('poster', vid.getAttribute('data-poster')); vid.removeAttribute('data-poster'); if (pio) pio.disconnect(); } }, { rootMargin: '1600px 0px' }); }
     if (vid && !REDUCED) onVisible(form, function (v) {
       if (v && !(MOTION && MOTION.matches)) { if (vid.preload === 'none') { vid.preload = 'auto'; vid.load(); } var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); }
       else vid.pause();
@@ -823,8 +911,21 @@
     }
   };
 
+  // The two canvases sit in background scenes that aren't showing at load (the route's chart and the reef), so
+  // each is set up (sized and given its first frame) at the first idle moment, or as soon as its scene starts to
+  // fade in, whichever comes first.
   function initCanvases() {
     $$('canvas[data-bg]').forEach(function (cv) {
+      var done = false, layer = cv.closest('.layer');
+      function go() { if (done) return; done = true; document.removeEventListener('stage:change', check); setupCanvas(cv); }
+      function check() { if (layer.classList.contains('live')) go(); }
+      if (!layer || layer.classList.contains('live')) { go(); return; }
+      document.addEventListener('stage:change', check);
+      idle(go, 3000);
+    });
+  }
+  function setupCanvas(cv) {
+    (function () {
       var make = painters[cv.getAttribute('data-bg')];
       var ctx = cv.getContext && cv.getContext('2d');
       if (!make || !ctx) return;
@@ -862,7 +963,7 @@
       onVisible(cv, function (vis) { inView = vis; sync(); });
       document.addEventListener('visibilitychange', sync);
       document.addEventListener('stage:change', sync);
-    });
+    })();
   }
 
 
@@ -886,7 +987,7 @@
     if (!sections.length) return;
     var stage = document.createElement('div');
     stage.className = 'stage'; stage.setAttribute('aria-hidden', 'true');
-    var names = [], layers = {}, cur = {}, target = {};
+    var names = [], layers = {}, cur = {}, target = {}, shown = {};
     sections.forEach(function (s) { var n = s.getAttribute('data-stage'); if (names.indexOf(n) < 0) names.push(n); });
     names.forEach(function (n) {
       var el = document.createElement('div');
@@ -904,16 +1005,16 @@
 
     // Which scene(s) fill the middle of the screen right now? Blend between them in proportion.
     function measure() {
-      var vh = window.innerHeight, b0 = vh * .1, b1 = vh * .9, total = 0, w = {};
+      var vh = frame.vh(), b0 = vh * .1, b1 = vh * .9, total = 0, w = {};
       names.forEach(function (n) { w[n] = 0; });
       sections.forEach(function (s) {
-        var r = s.getBoundingClientRect();
+        var r = geo.rect(s);
         var ov = Math.max(0, Math.min(r.bottom, b1) - Math.max(r.top, b0));
         if (ov > 0) { w[s.getAttribute('data-stage')] += ov; total += ov; }
       });
       if (total === 0) {
         // Above the first scene (hero) or below the last (footer): hold the nearest one.
-        var first = sections[0].getBoundingClientRect().top > vh * .5;
+        var first = geo.rect(sections[0]).top > vh * .5;
         w[(first ? sections[0] : sections[sections.length - 1]).getAttribute('data-stage')] = total = 1;
       }
       names.forEach(function (n) { target[n] = w[n] / total; });
@@ -928,7 +1029,8 @@
       names.forEach(function (n) {
         var d = target[n] - cur[n];
         if (Math.abs(d) > .002) { cur[n] += d * k; moving = true; } else cur[n] = target[n];
-        layers[n].style.opacity = cur[n].toFixed(3);
+        var o = cur[n].toFixed(3);
+        if (o !== shown[n]) { layers[n].style.opacity = o; shown[n] = o; }   // only layers whose opacity changed
         var live = cur[n] > .01;
         if (live !== layers[n].classList.contains('live')) { layers[n].classList.toggle('live', live); changed = true; }
       });
@@ -945,19 +1047,22 @@
       if (!scrolling) { scrolling = true; root.classList.add('is-scrolling'); }
       clearTimeout(idle); idle = setTimeout(settle, 160);
     }, { passive: true });
-    window.addEventListener('scroll', kick, { passive: true });
+    frame.on(function () { measure(); if (!raf) tick(performance.now()); });   // same frame, values from the scroll loop
     window.addEventListener('resize', kick);
     kick();
 
     // Pointer: a lagging spotlight on the lagoon, gentle parallax on the shore and dunes.
     if (REDUCED) return;
     var mx = window.innerWidth / 2, my = window.innerHeight * .4, sx = mx, sy = my, praf = 0;
+    // the values go straight onto the few elements that use them (the lagoon's spotlight, the shore's leaves and
+    // the dunes) rather than onto the whole background, so each pointer frame restyles a handful of elements
+    var spotEls = $$('.spot', stage), parEls = $$('.leaves, .dune', stage), vw = window.innerWidth, vhh = window.innerHeight;
+    window.addEventListener('resize', function () { vw = window.innerWidth; vhh = window.innerHeight; });
     function follow() {
       sx += (mx - sx) * .09; sy += (my - sy) * .09;
-      stage.style.setProperty('--sx', sx.toFixed(1) + 'px');
-      stage.style.setProperty('--sy', sy.toFixed(1) + 'px');
-      stage.style.setProperty('--px', ((mx / window.innerWidth) * 2 - 1).toFixed(3));
-      stage.style.setProperty('--py', ((my / window.innerHeight) * 2 - 1).toFixed(3));
+      var vx = sx.toFixed(1) + 'px', vy = sy.toFixed(1) + 'px', px = ((mx / vw) * 2 - 1).toFixed(3), py = ((my / vhh) * 2 - 1).toFixed(3);
+      spotEls.forEach(function (el) { el.style.setProperty('--sx', vx); el.style.setProperty('--sy', vy); });
+      parEls.forEach(function (el) { el.style.setProperty('--px', px); el.style.setProperty('--py', py); });
       praf = (Math.abs(mx - sx) + Math.abs(my - sy) > .5) ? requestAnimationFrame(follow) : 0;
     }
     window.addEventListener('pointermove', function (e) { mx = e.clientX; my = e.clientY; if (!praf) praf = requestAnimationFrame(follow); }, { passive: true });
@@ -1021,13 +1126,12 @@
     }
 
     function update() {
-      ticking = false;
-      var mid = window.innerHeight / 2, on = 0;
-      secs.forEach(function (s, i) { if (s.getBoundingClientRect().top <= mid) on = i; });
-      var max = document.documentElement.scrollHeight - window.innerHeight;
-      var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      var vh = frame.vh(), y = frame.y(), mid = vh / 2, on = 0;
+      secs.forEach(function (s, i) { if (geo.rect(s).top <= mid) on = i; });
+      var max = geo.docHeight() - vh;
+      var p = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
       prog.style.strokeDashoffset = (C * (1 - p)).toFixed(1);
-      var dy = window.scrollY - lastY; lastY = window.scrollY;
+      var dy = y - lastY; lastY = y;
       if (!REDUCED && hoverI < 0) { vel += Math.max(-6, Math.min(6, dy * 0.05)); kick(); }
       if (on !== cur) {
         var first = cur === -1; cur = on;
@@ -1041,8 +1145,7 @@
         }
       }
     }
-    var ticking = false;
-    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    frame.on(update);
     window.addEventListener('resize', layout);
 
     function setOpen(v) {
@@ -1088,14 +1191,13 @@
       nav.appendChild(a);
     });
     document.body.appendChild(nav);
-    var links = $$('a', nav), ticking = false;
+    var links = $$('a', nav);
     function update() {
-      ticking = false;
-      var mid = window.innerHeight / 2, on = 0;
-      secs.forEach(function (s, i) { if (s.getBoundingClientRect().top <= mid) on = i; });
+      var mid = frame.vh() / 2, on = 0;
+      secs.forEach(function (s, i) { if (geo.rect(s).top <= mid) on = i; });
       links.forEach(function (a, i) { a.classList.toggle('on', i === on); });
     }
-    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    frame.on(update);
     update();
   }
 
@@ -1225,7 +1327,7 @@
       '<div class="wr-foot"><button type="button" class="round-btn" data-wr-prev aria-label="Previous story"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>' +
       '<span class="wr-count" data-wr-count></span>' +
       '<button type="button" class="round-btn" data-wr-next aria-label="Next story"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>' +
-      '<a class="wr-src" data-wr-src target="_blank" rel="noopener"></a></div></div>' +
+      '<a class="wr-src" data-wr-src href="#" hidden target="_blank" rel="noopener"></a></div></div>' +
       '<button type="button" class="wr-close" data-wr-close aria-label="Close story"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></article>';
     document.body.appendChild(reader);
     var lastFocus = null;
@@ -1478,7 +1580,8 @@
   function initLoans() {
     $$('.loan-logo img').forEach(function (img) {
       function swap() {
-        var name = img.getAttribute('alt') || '';
+        var li = img.closest('.loan'), label = li && $('.loan-name', li);
+        var name = img.getAttribute('alt') || (label ? label.textContent : '');   // the logos are alt="" (the name is printed beside them)
         var span = document.createElement('span');
         span.className = 'loan-word';
         span.textContent = name;
@@ -1491,7 +1594,7 @@
     if (c && n) c.textContent = String(n);
   }
 
-  /* ---------------------------------------------------------- hero video: poster first, right-sized clip after load, paused off-screen */
+  /* ---------------------------------------------------------- hero video: still first, right-sized clip after load, paused off-screen */
   function initHeroVideo() {
     var v = $('[data-hero-video]');
     if (!v) return;
@@ -1501,7 +1604,8 @@
     // phones held upright get a portrait cut of the 1080p master (608×1080): the full source detail
     // for the part of the frame a phone actually shows, instead of an upscaled crop of the 720p file
     var portrait = window.innerWidth < 768 && window.innerHeight > window.innerWidth && v.getAttribute('data-mobile');
-    if (portrait && v.getAttribute('data-mobile-poster')) v.setAttribute('poster', v.getAttribute('data-mobile-poster'));
+    // no poster attribute: the same still (phone or desktop crop) is the CSS background right under the video,
+    // so a poster would only download the picture a second time
     var src = portrait ? v.getAttribute('data-mobile') : v.getAttribute(small ? 'data-sd' : 'data-hd');
     var started = false, visible = true;
     function start() {
@@ -1599,27 +1703,43 @@
   function initScrollUi() {
     var hero = $('section.hero'), contact = $('#contact'), bar = $('[data-mbar]'), foot = $('.tcf') || $('.footer');
     if (!hero) return;
-    var ticking = false, b = document.body;
+    var b = document.body, on0 = null;
     function update() {
-      ticking = false;
-      var past = hero.getBoundingClientRect().bottom < 80;
-      var near = (contact && contact.getBoundingClientRect().top < innerHeight * .75 && contact.getBoundingClientRect().bottom > 0) || (foot && foot.getBoundingClientRect().top < innerHeight);
+      var vh = frame.vh(), past = geo.rect(hero).bottom < 80, cr = contact && geo.rect(contact);
+      var near = (cr && cr.top < vh * .75 && cr.bottom > 0) || (foot && geo.rect(foot).top < vh);
       b.classList.toggle('past-hero', past);
       var on = past && !near;
       b.classList.toggle('mbar-on', on);
-      if (bar) { bar.classList.toggle('is-on', on); bar.inert = !on; }   // off-screen bar: out of the tab order too
+      if (bar && on !== on0) { on0 = on; bar.classList.toggle('is-on', on); bar.inert = !on; }   // off-screen bar: out of the tab order too (set only when it changes)
     }
     update();
-    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    frame.on(update);
     window.addEventListener('resize', update);
   }
 
   function initYear() { $$('[data-year]').forEach(function (el) { el.textContent = String(new Date().getFullYear()); }); }
 
+  // Start-up runs as a queue, one feature per task, in the same order as before: the browser gets to paint and
+  // answer input between them instead of facing one long block of script (no task here comes near 50ms, even on
+  // a slow phone). A feature that throws no longer stops the ones after it.
   function init() {
-    initNav(); initReveal(); initCounters(); initRipple(); initParallax();
-    initStage(); initDots(); initWipe();
-    initTide(); initRoute(); initBottles(); initFit(); initSpotlight(); initQaCards(); initDeck(); initDesk(); initWire(); initAI(); initLoans(); initHeroVideo(); initGovernor(); initAnchors(); initScrollUi(); initCanvases(); initForms(); initYear();
+    var queue = [initNav, initReveal, initCounters, initRipple, initParallax,
+      initStage, initDots, initWipe,
+      initTide, initRoute, initBottles, initFit, initSpotlight, initQaCards, initDeck, initDesk, initWire, initAI, initLoans, initHeroVideo, initGovernor, initAnchors, initScrollUi, initCanvases, initForms, initYear];
+    var ch = window.MessageChannel ? new MessageChannel() : null;
+    function next() { if (ch) ch.port2.postMessage(0); else setTimeout(step, 0); }
+    function step() {
+      var t0 = performance.now();
+      // a few tiny ones can share a task; anything that has taken 8ms already hands over
+      while (queue.length) {
+        var f = queue.shift();
+        try { f(); } catch (e) { if (window.console) console.error(e); }
+        if (performance.now() - t0 > 8) break;
+      }
+      if (queue.length) next();
+    }
+    if (ch) ch.port1.onmessage = step;
+    step();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

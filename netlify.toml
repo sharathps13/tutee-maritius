@@ -165,6 +165,13 @@
   [headers.values]
     Cache-Control = "public, max-age=604800"
 
+# The hero and contact-desk clips and their stills (MP4, WebP, AVIF) are replaced only on purpose, like the
+# photographs, so a returning visitor reuses them for a week instead of re-checking each one on every visit.
+[[headers]]
+  for = "/assets/video/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
 # The enquiry endpoint must never be cached by a proxy.
 [[headers]]
   for = "/api/*"

@@ -1,5 +1,7 @@
 /* Tutee Connect Mauritius: which version of the page a visitor sees, India ("in") or UAE ("ae"). India is also what
-   the rest of the world sees. Loaded in <head> without defer, so the choice is made before the first paint.
+   the rest of the world sees. Loaded in <head> as the first deferred script: on Netlify the edge function has already
+   written the visitor's version into <html data-region> before the page arrives, so the first paint is right without
+   waiting for this file (which would otherwise hold up rendering); it then settles the rare cases the edge can't see.
 
    Order: ?region=ae / ?region=in in the address (to check either version from anywhere); then the visitor's own
    choice from the "See our UAE page" / "See our India page" links (a cookie, tc_uae or tc_india, kept for 180
@@ -64,14 +66,15 @@
   info.x = x; info.data = data; info.phrases = PHRASES;
   window.TCRG = info;
 
-  /* parsed, deferred scripts not yet run */
-  D.addEventListener('readystatechange', function once() {
-    if (D.readyState !== 'interactive') return;
-    D.removeEventListener('readystatechange', once);
+  /* parsed, the other deferred scripts not yet run (this file is the first deferred script, so it normally runs
+     right here; the listener covers it being loaded without defer) */
+  function prune() {
     [].forEach.call(D.querySelectorAll('[data-rg="' + (AE ? 'in' : 'ae') + '"]'), function (n) { n.parentNode.removeChild(n); });
     if (AE) [].forEach.call(D.querySelectorAll('a[href*="wa.me/91"]'), function (a) { a.href = a.getAttribute('href').replace(/wa\.me\/91\d+/, 'wa.me/' + info.wa); });
     if (AE) [].forEach.call(D.querySelectorAll('select[name="country_code"]'), function (s) { s.value = info.cc; [].forEach.call(s.options, function (o) { if (o.value === info.cc) o.setAttribute('selected', ''); else o.removeAttribute('selected'); }); });
-  });
+  }
+  if (D.readyState === 'loading') D.addEventListener('readystatechange', function once() { if (D.readyState !== 'loading') { D.removeEventListener('readystatechange', once); prune(); } });
+  else prune();
 
   /* "See our UAE page" / "See our India page": remember the choice and open the page again in that version */
   D.addEventListener('click', function (e) {
