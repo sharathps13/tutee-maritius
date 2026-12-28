@@ -97,6 +97,10 @@ const KNOWN_FIELDS = new Set(['name', 'email', 'phone', 'phone_number',
   'country_code', 'destination', 'from_name', 'page', 'botcheck',
   'access_key', 'subject']);
 const MAX_EXTRA_FIELDS = 12;
+// Extra fields that need more room or a friendlier label in the email. The Mauritius page sends its
+// institution shortlist (up to 20 names, "; "-separated) as `shortlist`.
+const EXTRA_LIMITS = { shortlist: 1500 };
+const EXTRA_LABELS = { shortlist: 'Shortlisted Institutions' };
 
 /** Collapse whitespace and strip CR/LF.
  *
@@ -158,8 +162,8 @@ export function parsePayload(raw) {
   const extras = [];
   for (const key of Object.keys(data).sort()) {
     if (KNOWN_FIELDS.has(key)) continue;
-    const value = clean(data[key], 300);
-    if (value && extras.length < MAX_EXTRA_FIELDS) extras.push([clean(key, 60), value]);
+    const value = clean(data[key], EXTRA_LIMITS[key] || 300);
+    if (value && extras.length < MAX_EXTRA_FIELDS) extras.push([EXTRA_LABELS[key] || clean(key, 60), value]);
   }
 
   return {

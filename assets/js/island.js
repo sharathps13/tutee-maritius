@@ -1296,16 +1296,7 @@
       });
     });
 
-    // An institution picked on the directory page pre-fills the enquiry.
-    try {
-      var picked = localStorage.getItem('selectedUniversity');
-      if (picked) {
-        localStorage.removeItem('selectedUniversity');
-        $$('[data-destination-input]').forEach(function (i) { i.value = picked; });
-        $$('[data-destination-label]').forEach(function (l) { l.textContent = picked; });
-        $$('[data-picked-wrap]').forEach(function (w) { w.classList.remove('hidden'); });
-      }
-    } catch (err) { /* storage unavailable */ }
+    // The shortlist from the directory (assets/js/tc-shortlist.js) fills the destination, the brief and the chips.
   }
 
   /* ---------------------------------------------------------- live: the daily island briefing (/api/news), read on the page */
@@ -1707,7 +1698,13 @@
       var a = e.target.closest && e.target.closest('a[href^="#"]');
       if (a && a.getAttribute('href').length > 1) { try { cvTarget = document.querySelector(a.getAttribute('href')); } catch (err) { cvTarget = null; } cvOff(); }
     }, true);
-    if (location.hash) cvOff();
+    // arriving with a hash (e.g. "Book Free Counselling" from the directory lands on #lead-form): the browser jumped
+    // before every section was laid out, so lay them out and land on the target again, then keep it settled
+    if (location.hash) {
+      var t = null; try { t = document.querySelector(location.hash); } catch (err) { t = null; }
+      cvTarget = t; cvOff();
+      if (t) t.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
   }
 
   /* ---------------------------------------------------------- phones: bottom action bar */

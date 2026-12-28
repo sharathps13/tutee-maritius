@@ -41,6 +41,7 @@ html:not([data-region="ae"]) [data-rg="ae"],html[data-region="ae"] [data-rg="in"
 .rg-line a{display:inline-block;padding:10px 0;font-weight:700;text-decoration:underline;text-underline-offset:3px}</style>
   <link rel="stylesheet" href="./assets/css/island.css">
   <script src="./assets/js/tc-reviews.js" defer></script>
+  <script src="./assets/js/tc-shortlist.js" defer></script>
   <script src="./assets/js/island.js" defer></script>
   <script src="./assets/js/tc-leave.js" defer></script>
 </head>
@@ -580,6 +581,12 @@ Finally, a huge shoutout to Sasikumar and Iniya for their continuous, unwavering
               <label for="f-phone">Phone or WhatsApp</label><i></i>
             </div>
           </div>
+          <div class="prefs is-empty" data-prefs>
+            <span class="prefs__label" id="prefs-label">Your shortlisted institutions</span>
+            <ul class="prefs__list" data-prefs-list aria-labelledby="prefs-label" hidden></ul>
+            <p class="prefs__foot"><span class="prefs__none">None yet, and it's optional.</span><a class="prefs__edit" href="island-institutions.html" target="_blank" rel="noopener">+ Add institutions</a></p>
+            <input type="hidden" name="shortlist" value="" data-prefs-input>
+          </div>
           <div class="note err hidden" id="f-error" data-form-error role="alert"><span data-form-error-text>Something went wrong. Please try again.</span></div>
           <div class="note ok hidden" data-form-success role="status">Request received!</div>
           <button class="desk-send" type="submit" data-submit-btn><span>Get My Free Mauritius Shortlist</span>
@@ -600,6 +607,13 @@ Finally, a huge shoutout to Sasikumar and Iniya for their continuous, unwavering
 </section>
 </main>
 
+<!-- Floating shortlist (after the Ireland site's): the visitor's shortlist from the directory, one tap from the
+     enquiry form. Hidden while empty; tc-shortlist.js shows it and keeps the count. -->
+<a class="slfab" href="#lead-form" data-slfab hidden>
+  <span class="slfab__n" data-slfab-count aria-hidden="true">0</span>
+  <span class="slfab__txt"><b data-slfab-label aria-live="polite">0 shortlisted</b><small>Review &amp; request a call</small></span>
+  <svg class="slfab__go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+</a>
 <div class="mbar" data-mbar>
   <button class="btn mbar-ai" type="button" data-ask-ai aria-label="Ask Tutee AI"><img src="./assets/img/logo/icon-96.png" alt="" width="24" height="24" fetchpriority="low" decoding="async"><span>Tutee AI</span></button>
   <a class="btn btn-coral mbar-main" href="#lead-form">Free counselling</a>

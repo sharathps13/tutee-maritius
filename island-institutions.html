@@ -28,6 +28,7 @@ html:not([data-region="ae"]) [data-rg="ae"],html[data-region="ae"] [data-rg="in"
 .rg-line a{display:inline-block;padding:10px 0;font-weight:700;text-decoration:underline;text-underline-offset:3px}</style>
   <link rel="stylesheet" href="./assets/css/island.css">
   <script src="./assets/js/universities-data.js" defer></script>
+  <script src="./assets/js/tc-shortlist.js" defer></script>
   <script src="./assets/js/island.js" defer></script>
   <script src="./assets/js/island-directory.js" defer></script>
 </head>
@@ -93,9 +94,9 @@ html:not([data-region="ae"]) [data-rg="ae"],html[data-region="ae"] [data-rg="in"
     <div class="legend">
       <span><i class="dot-own"></i> Awards its own degrees</span>
       <span><i class="dot-partner"></i> Teaches toward a partner's degree</span>
-      <span class="legend-tip">Tap a row to open it. Tick up to 3 to compare.</span>
+      <span class="legend-tip">Shortlist the ones you like, or compare up to 3 side by side.</span>
     </div>
-    <ul class="rows" data-rows></ul>
+    <ul class="ugrid" data-rows></ul>
     <div class="empty hidden" data-empty>
       <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 44 C16 40 24 48 32 44 S48 40 56 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="24" r="10" fill="none" stroke="currentColor" stroke-width="3"/></svg>
       <h2>Nothing on the horizon</h2>
@@ -114,6 +115,14 @@ html:not([data-region="ae"]) [data-rg="ae"],html[data-region="ae"] [data-rg="in"
         <button type="button" class="btn btn-coral" data-tray-enquire>Enquire about these</button>
       </div>
     </div>
+  </div>
+
+  <!-- Shortlist tray (after the Ireland site's): the shortlist shared with the home page's form (tc-shortlist.js) -->
+  <div class="sltray" data-sltray inert>
+    <span class="sltray__count" data-sltray-count>0</span>
+    <div class="sltray__names" data-sltray-names aria-live="polite"></div>
+    <button class="sltray__clear" type="button" data-sltray-clear aria-label="Clear shortlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="btn sltray__go" type="button" data-sltray-go>Book Free Counselling <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   </div>
 
   <div class="sheet" data-sheet role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
