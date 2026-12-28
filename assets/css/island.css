@@ -1381,6 +1381,10 @@ mark.scribble::after { content: ""; position: absolute; left: -.06em; right: -.0
 .lantern-open { color: var(--deep); opacity: .75; }
 .lantern-open:hover, .lantern-open:focus-visible { opacity: 1; }
 .spot-who .spot-av { font-size: .95rem; }
+/* illustrated reviewer avatars (Dec 2026): the ringed circle fills the .spot-av box exactly, so every layout keeps
+   its size, and the hair rises above it as in the original artwork (images are 124 x 150; the circle is 122 wide) */
+.spot-av.has-img { position: relative; background: none; color: transparent; user-select: none; }
+.spot-av.has-img img { position: absolute; left: -.82%; bottom: -.82%; width: 101.64%; max-width: none; height: auto; pointer-events: none; -webkit-user-drag: none; user-select: none; }
 .drift-row[hidden] { display: none; }
 .spot-quote .tcr-more { font-family: var(--font); font-size: .95rem; letter-spacing: 0; }
 

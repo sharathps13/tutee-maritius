@@ -431,11 +431,22 @@
     function pad(x) { return (x < 10 ? '0' : '') + x; }
     function initials(n) { var w = String(n || '').trim().split(/\s+/); return ((w[0] || 'G').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
     function label(r) { return T.when(r) || 'Google review'; }
+    // each reviewer's illustrated avatar (assets/img/reviewers, named by the lantern's data-avatar); the initials
+    // stay for a reviewer who has none, e.g. a new live Google review
+    function key(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+    var AV = {};
+    function av(r) {
+      var a = /^av-\d\d$/.test(r.avatar || '') ? r.avatar : '';
+      // (the initials stay in the box, unseen, so it keeps the same text baseline and the rows don't shift)
+      return a ? '<span class="spot-av has-img" aria-hidden="true">' + T.esc(initials(r.author)) + '<img src="./assets/img/reviewers/' + a + '.webp" alt="" width="124" height="150" loading="lazy" decoding="async"></span>'
+        : '<span class="spot-av" aria-hidden="true">' + T.esc(initials(r.author)) + '</span>';
+    }
 
     // the reviews written into the page
     $$('.lantern[data-r]', section).forEach(function (f) {
       var i = +f.getAttribute('data-r');
-      R[i] = { author: $('figcaption b', f).textContent, text: $('blockquote', f).textContent, rating: +f.getAttribute('data-rating') || null, authorUri: f.getAttribute('data-profile') || '' };
+      R[i] = { author: $('figcaption b', f).textContent, text: $('blockquote', f).textContent, rating: +f.getAttribute('data-rating') || null, authorUri: f.getAttribute('data-profile') || '', avatar: f.getAttribute('data-avatar') || '' };
+      if (R[i].avatar) AV[key(R[i].author)] = R[i].avatar;
     });
     R = R.filter(Boolean);
     if (!R.length) return;
@@ -443,7 +454,7 @@
     function draw() {
       var r = R[cur];
       body.innerHTML = '<blockquote class="spot-quote">' + T.text(r, 'spot-text') + '</blockquote>' +
-        '<div class="spot-who"><span class="spot-av" aria-hidden="true">' + T.esc(initials(r.author)) + '</span><span class="spot-meta">' + T.name(r) +
+        '<div class="spot-who">' + av(r) + '<span class="spot-meta">' + T.name(r) +
           '<small>' + T.stars(r.rating, 'Rated') + label(r) + '</small></span></div>' +
         (T.url(r.reviewUri) ? '<p class="spot-src">' + T.link(r, 'Read this review on Google Maps') + '</p>' : '');
       opened = false;
@@ -458,7 +469,7 @@
         faces.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.spot-face'); if (b) pick(+b.getAttribute('data-r')); }); }
       faces.hidden = R.length < 2;
       faces.innerHTML = R.map(function (r, i) {
-        return '<button type="button" class="spot-face" data-r="' + i + '" aria-pressed="' + (i === cur ? 'true' : 'false') + '"><span class="spot-av" aria-hidden="true">' + T.esc(initials(r.author)) + '</span><small>' + T.esc(String(r.author || '').trim().split(/\s+/)[0]) + '<span class="sr-only"> (review ' + (i + 1) + ' of ' + R.length + ')</span></small></button>';
+        return '<button type="button" class="spot-face" data-r="' + i + '" aria-pressed="' + (i === cur ? 'true' : 'false') + '">' + av(r) + '<small>' + T.esc(String(r.author || '').trim().split(/\s+/)[0]) + '<span class="sr-only"> (review ' + (i + 1) + ' of ' + R.length + ')</span></small></button>';
       }).join('');
     }
     function show(i) {
@@ -486,9 +497,9 @@
 
     // ---- the two drifting rows of lanterns: even reviews on top, odd ones below (drifting the other way)
     function lantern(r, i, hidden) {
-      return '<figure class="lantern l' + (i % 3) + '" data-r="' + i + '"' + (hidden ? ' aria-hidden="true"' : '') + '>' +
+      return '<figure class="lantern l' + (i % 3) + '" data-r="' + i + '"' + (r.avatar ? ' data-avatar="' + r.avatar + '"' : '') + (hidden ? ' aria-hidden="true"' : '') + '>' +
         '<blockquote>' + T.esc(r.text) + '</blockquote>' +
-        '<figcaption><span class="spot-av" aria-hidden="true">' + T.esc(initials(r.author)) + '</span><b>' + T.esc(r.author) + '</b>' +
+        '<figcaption>' + av(r) + '<b>' + T.esc(r.author) + '</b>' +
         '<small>' + T.stars(r.rating, 'Rated') + '<button type="button" class="lantern-open" data-r="' + i + '"' + (hidden ? ' tabindex="-1"' : '') + '>Read in full' +
         (hidden ? '' : '<span class="sr-only"> (review by ' + T.esc(r.author) + ')</span>') + '</button></small></figcaption></figure>';
     }
@@ -530,7 +541,7 @@
       T.load({ placeId: section.getAttribute('data-place-id') || T.DEFAULT_PLACE, endpoint: section.getAttribute('data-endpoint') || '/api/reviews' }).then(function (d) {
         if (!d || !d.ok || !d.reviews.length) return;          // keep the reviews already on the page
         var sum = $('[data-tcr-summary]', section); if (sum) sum.innerHTML = T.summary(d);
-        R = d.reviews.slice(); cur = 0;
+        R = d.reviews.map(function (x) { var o = {}; for (var k in x) o[k] = x[k]; o.avatar = AV[key(x.author)] || ''; return o; }); cur = 0;
         nav.hidden = R.length < 2;
         draw(); fillRows(); buildFaces(); auto();
       });
