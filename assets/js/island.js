@@ -419,7 +419,7 @@
     io.observe(sec);
   }
   function setupSpotlight() {
-    // Student stories: real Google reviews of Tutee Connect, in the lantern design.
+    // Student stories: Tutee Connect's student and parent testimonials (or, if the page held Google reviews, those), in the lantern design.
     // The reviews are in the page (copied from the Google Maps listing); this reads them from the lanterns,
     // runs the spotlight and keeps both rows drifting. If /api/reviews answers (GOOGLE_PLACES_API_KEY set),
     // the same design is redrawn with Google's live reviews. Nothing is ever made up.
@@ -430,7 +430,7 @@
     var R = [], cur = 0, timer = 0, inView = false, hover = false, kbFocus = false, opened = false;
     function pad(x) { return (x < 10 ? '0' : '') + x; }
     function initials(n) { var w = String(n || '').trim().split(/\s+/); return ((w[0] || 'G').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
-    function label(r) { return T.when(r) || 'Google review'; }
+    function label(r) { return r.role || T.when(r) || 'Google review'; }
     // each reviewer's illustrated avatar (assets/img/reviewers, named by the lantern's data-avatar); the initials
     // stay for a reviewer who has none, e.g. a new live Google review
     function key(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
@@ -445,7 +445,7 @@
     // the reviews written into the page
     $$('.lantern[data-r]', section).forEach(function (f) {
       var i = +f.getAttribute('data-r');
-      R[i] = { author: $('figcaption b', f).textContent, text: $('blockquote', f).textContent, rating: +f.getAttribute('data-rating') || null, authorUri: f.getAttribute('data-profile') || '', avatar: f.getAttribute('data-avatar') || '' };
+      R[i] = { author: $('figcaption b', f).textContent, text: $('blockquote', f).textContent, rating: +f.getAttribute('data-rating') || null, authorUri: f.getAttribute('data-profile') || '', avatar: f.getAttribute('data-avatar') || '', role: f.getAttribute('data-role') || '' };
       if (R[i].avatar) AV[key(R[i].author)] = R[i].avatar;
     });
     R = R.filter(Boolean);
@@ -500,8 +500,8 @@
       return '<figure class="lantern l' + (i % 3) + '" data-r="' + i + '"' + (r.avatar ? ' data-avatar="' + r.avatar + '"' : '') + (hidden ? ' aria-hidden="true"' : '') + '>' +
         '<blockquote>' + T.esc(r.text) + '</blockquote>' +
         '<figcaption>' + av(r) + '<b>' + T.esc(r.author) + '</b>' +
-        '<small>' + T.stars(r.rating, 'Rated') + '<button type="button" class="lantern-open" data-r="' + i + '"' + (hidden ? ' tabindex="-1"' : '') + '>Read in full' +
-        (hidden ? '' : '<span class="sr-only"> (review by ' + T.esc(r.author) + ')</span>') + '</button></small></figcaption></figure>';
+        '<small>' + (r.role ? '<span class="tcr-role">' + T.esc(r.role) + '</span>' : T.stars(r.rating, 'Rated')) + '<button type="button" class="lantern-open" data-r="' + i + '"' + (hidden ? ' tabindex="-1"' : '') + '>Read in full' +
+        (hidden ? '' : '<span class="sr-only"> (' + (r.role ? 'testimonial from ' : 'review by ') + T.esc(r.author) + ')</span>') + '</button></small></figcaption></figure>';
     }
     function fillRows() {
       if (!drift) return;
@@ -541,6 +541,8 @@
       T.load({ placeId: section.getAttribute('data-place-id') || T.DEFAULT_PLACE, endpoint: section.getAttribute('data-endpoint') || '/api/reviews' }).then(function (d) {
         if (!d || !d.ok || !d.reviews.length) return;          // keep the reviews already on the page
         var sum = $('[data-tcr-summary]', section); if (sum) sum.innerHTML = T.summary(d);
+        // the page carries Tutee Connect's own student testimonials (data-role): only the Google rating above refreshes
+        if (R.some(function (x) { return x.role; })) return;
         R = d.reviews.map(function (x) { var o = {}; for (var k in x) o[k] = x[k]; o.avatar = AV[key(x.author)] || ''; return o; }); cur = 0;
         nav.hidden = R.length < 2;
         draw(); fillRows(); buildFaces(); auto();

@@ -2074,3 +2074,5 @@ mark.scribble::after { content: ""; position: absolute; left: -.06em; right: -.0
   .desk.has-shortlist .opt span { padding-block: .4rem; }
 }
 
+/* student / parent label on the testimonials (Dec 2026), where the Google reviews had their stars */
+.tcr-role { font-weight: 700; letter-spacing: .02em; }
