@@ -1454,6 +1454,13 @@
         '<button type="submit" class="ai-send" aria-label="Send" data-ai-send disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>' +
       '<p class="ai-foot">AI answers can be wrong. Confirm key details with a counsellor · <a href="#lead-form" data-ai-book>Book free counselling</a></p>';
     document.body.appendChild(launch); document.body.appendChild(panel);
+    // desktop: the WhatsApp / Botim buttons sit in a row right beside this button (their left edge follows its width;
+    // a ResizeObserver reads it, so nothing forces a layout)
+    var rf = $('.reach-float');
+    if (rf && 'ResizeObserver' in window) new ResizeObserver(function (es) {
+      var b = es[0].borderBoxSize && es[0].borderBoxSize[0], w = b ? b.inlineSize : launch.offsetWidth;
+      if (w) rf.style.setProperty('--ai-w', Math.round(w) + 'px');
+    }).observe(launch);
 
     var log = $('[data-ai-log]', panel), chipsEl = $('[data-ai-chips]', panel), form = $('[data-ai-form]', panel), input = $('[data-ai-input]', panel), sendBtn = $('[data-ai-send]', panel);
     var history = [], busy = false, remoteDown = false, loaded = null, isOpen = false, opener = null;

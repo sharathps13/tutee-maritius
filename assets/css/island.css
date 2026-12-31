@@ -2107,14 +2107,17 @@ mark.scribble::after { content: ""; position: absolute; left: -.06em; right: -.0
 .tcf .contact .c-ic.c-bt { background: #011fe5; color: #fff; }
 .tcf .contact .c-ic.c-bt svg { width: 26px; height: 26px; }
 .tcf .contact [data-botim] { cursor: pointer; }
-/* desktop: Botim above WhatsApp at the right edge, clear of the compass */
-.reach-float { position: fixed; right: 26px; bottom: 156px; z-index: 44; display: grid; gap: 12px; }
-.reach-float a { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: #fff; cursor: pointer; box-shadow: 0 12px 26px -12px rgba(3, 37, 54, .7); transition: transform .25s var(--ease), box-shadow .25s ease; }
-.reach-float a:hover { transform: translateY(-2px) scale(1.04); }
+/* desktop: WhatsApp and (UAE version) Botim in a row right beside "Ask Tutee AI" at the bottom left, the same
+   height as it, so the three read as one dock rather than loose floating buttons */
+.reach-float { position: fixed; left: calc(18px + var(--ai-w, 168px) + 10px); bottom: 18px; z-index: 45; display: flex; align-items: center; gap: 8px; }
+.reach-float a { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #fff; cursor: pointer; border: 1px solid rgba(255, 255, 255, .55); box-shadow: 0 10px 24px -12px rgba(3, 37, 54, .7); transition: transform .25s var(--ease), box-shadow .25s ease; }
+.reach-float a:hover { transform: translateY(-2px); }
 .reach-float .rf-bt { background: #011fe5; }
-.reach-float .rf-bt svg { width: 34px; height: 34px; }
+.reach-float .rf-bt svg { width: 32px; height: 32px; }
 .reach-float .rf-wa { background: #1f9a4f; }
-.reach-float .rf-wa svg { width: 26px; height: 26px; }
+.reach-float .rf-wa svg { width: 24px; height: 24px; }
+/* narrower desktops: the shortlist button rises above the dock row so the two never meet */
+@media (max-width: 1099px) { .slfab { bottom: 80px; } }
 body:has(.ai-panel.on) .reach-float, .menu-open .reach-float { opacity: 0; visibility: hidden; }
 @media (max-width: 767px) { .reach-float { display: none; } }
 /* the Botim card: copy the message, save or copy our number */
