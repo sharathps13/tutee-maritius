@@ -688,7 +688,10 @@
       });
     });
     function check() {
-      var lvl = $('input[name="study_level"]:checked', form), itk = $('input[name="intake"]:checked', form);
+      // study level and start date are selects (Dec 2026); each option carries the words for the brief in data-say
+      function picked(n) { var f = $('[name="' + n + '"]', form); if (!f) return null; if (f.tagName === 'SELECT') return f.value ? f.options[f.selectedIndex] : null; return $('input[name="' + n + '"]:checked', form); }
+      var lvl = picked('study_level'), itk = picked('intake');
+      $$('.fl-sel select', form).forEach(function (x) { x.closest('.fl').classList.toggle('ok', !!x.value); });
       var nm = name.value.trim();
       var ok = {
         name: nm.length >= 2,

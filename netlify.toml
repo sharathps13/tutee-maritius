@@ -89,9 +89,86 @@
   status = 404
   force = true
 
-# The island page is the site's home page. /index.html still serves the older page.
+# ----------------------------------------------------------------- country routing (31 Dec 2026)
+# The home page has two addresses, one per audience, as on uk.tuteeconnect.com:
+#   /uae  the UAE version (Dubai office, +971 number, Botim)
+#   /in   the India version, which is also what the rest of the world gets
+# Both serve island.html; the edge function (netlify/edge-functions/region.js) writes the version into
+# <html data-region> from the address and gives each its own title and canonical address.
+# "/" sends each visitor to their version: first a choice they made with "See our UAE / India page" (the cookies
+# tc_uae / tc_india, set by assets/js/region.js), then their country (Netlify geolocation). Rules are read top
+# to bottom and the first match wins. 302 (temporary), so the choice can change and nobody's browser caches it.
 [[redirects]]
   from = "/"
+  to = "/uae"
+  status = 302
+  force = true
+  conditions = {Cookie = ["tc_uae"]}
+[[redirects]]
+  from = "/"
+  to = "/in"
+  status = 302
+  force = true
+  conditions = {Cookie = ["tc_india"]}
+[[redirects]]
+  from = "/"
+  to = "/uae"
+  status = 302
+  force = true
+  conditions = {Country = ["AE"]}
+[[redirects]]
+  from = "/"
+  to = "/in"
+  status = 302
+  force = true
+
+# The page's file names and the older addresses go to the right version too.
+[[redirects]]
+  from = "/island.html"
+  to = "/uae"
+  status = 302
+  force = true
+  conditions = {Country = ["AE"]}
+[[redirects]]
+  from = "/island.html"
+  to = "/in"
+  status = 302
+  force = true
+[[redirects]]
+  from = "/index.html"
+  to = "/uae"
+  status = 302
+  force = true
+  conditions = {Country = ["AE"]}
+[[redirects]]
+  from = "/index.html"
+  to = "/in"
+  status = 302
+  force = true
+[[redirects]]
+  from = "/india"
+  to = "/in"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/india/index.html"
+  to = "/in"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/dubai"
+  to = "/uae"
+  status = 301
+  force = true
+
+# The two addresses themselves (rewrites: the address bar keeps /in or /uae, no .html).
+[[redirects]]
+  from = "/in"
+  to = "/island.html"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/uae"
   to = "/island.html"
   status = 200
   force = true
@@ -100,6 +177,13 @@
 # wanted here — a bad URL should 404 rather than silently render the home page.
 
 # ----------------------------------------------------------------- headers
+# The Dubai office as a phone contact, offered by the Botim card on the UAE version (assets/js/tc-reach.js).
+[[headers]]
+  for = "/assets/*.vcf"
+  [headers.values]
+    Content-Type = "text/vcard; charset=utf-8"
+    Content-Disposition = "attachment; filename=\"tutee-connect-dubai.vcf\""
+
 [[headers]]
   for = "/*"
   [headers.values]

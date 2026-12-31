@@ -22,12 +22,12 @@
 
 set -u
 
-# Indexable pages and their public paths, in the same order. island.html is the
-# home page: netlify.toml serves it at /. index.html and universities.html are
-# the previous design and stay out of the sitemap (their own robots meta tags mark
-# them noindex).
+# Indexable pages. island.html is the home page: netlify.toml serves it at /in
+# (India and the rest of the world) and /uae (the UAE), and "/" redirects to one
+# of them. index.html and universities.html are the previous design and stay out
+# of the sitemap (their own robots meta tags mark them noindex).
 PAGES="island.html island-institutions.html"
-PATHS="/ /island-institutions.html"
+PATHS="/in /uae /island-institutions.html"
 
 log() { echo "[seo] $*"; }
 
@@ -92,8 +92,9 @@ if [ "$CTX" = "production" ]; then
     echo '<?xml version="1.0" encoding="UTF-8"?>'
     echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
     for p in $PATHS; do
-      # the home page is listed only while it is its own canonical
-      if [ "$p" = "/" ] && [ "$CANON" != "$SITE/" ]; then continue; fi
+      # the home page's two addresses are listed only while the page is its own canonical
+      # (the edge function then points each version's canonical at /in or /uae)
+      if { [ "$p" = "/in" ] || [ "$p" = "/uae" ]; } && [ "$CANON" != "$SITE/" ]; then continue; fi
       echo "  <url><loc>$SITE$p</loc>${MOD:+<lastmod>$MOD</lastmod>}</url>"
     done
     echo '</urlset>'

@@ -2076,3 +2076,79 @@ mark.scribble::after { content: ""; position: absolute; left: -.06em; right: -.0
 
 /* student / parent label on the testimonials (Dec 2026), where the Google reviews had their stars */
 .tcr-role { font-weight: 700; letter-spacing: .02em; }
+
+/* ------------------------------------------------------------ enquiry form questions (31 Dec 2026)
+   As on uk.tuteeconnect.com: name, email, phone, course, study level, start date, how to reach you (WhatsApp /
+   Direct Call, and Botim on the UAE version) and where you live, in the desk's own underline style. */
+.desk-req { margin: -.5rem 0 1rem; font-size: .82rem; font-weight: 600; color: var(--ink-soft); }
+.fl .req, .desk-req span[aria-hidden] { color: var(--coral-600); }
+.fl-row-sel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.fl-sel select { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 1.8rem; text-overflow: ellipsis;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23052a33' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right .1rem bottom .7rem / 16px 16px no-repeat; }
+.fl-sel:not(.ok) select { color: #6b7470; }
+.fl-sel select option, .fl-sel select optgroup { color: var(--deep); }
+.fl-sel label { transform: translateY(-1.15rem) scale(.74); letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--ink-soft); }
+.fl-sel select:focus ~ label { color: var(--palm); }
+.fl-sel select:focus ~ i { transform: scaleX(1); }
+.reach-group { margin: .1rem 0 1.1rem; }
+.opts-reach { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.opts-reach .opt span { padding-block: .6rem; }
+.trust-line b { display: block; }
+.tl-dot { color: var(--coral); margin: 0 .2rem; }
+.tl-when { display: block; font-weight: 600; color: var(--ink-soft); }
+.legal a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.legal-safe { display: flex; align-items: center; gap: .4rem; }
+.legal-safe svg { flex: none; width: 15px; height: 15px; color: var(--palm); }
+.desk .legal-safe { margin-top: .35rem; }
+
+/* ------------------------------------------------------------ Botim (UAE version) and the chat buttons */
+.mbar-bt { flex: none; width: 46px; padding: 0 !important; display: grid; place-items: center; background: #011fe5; color: #fff; }
+.mbar-bt svg { width: 30px; height: 30px; }
+.tcf .contact .c-ic.c-bt { background: #011fe5; color: #fff; }
+.tcf .contact .c-ic.c-bt svg { width: 26px; height: 26px; }
+.tcf .contact [data-botim] { cursor: pointer; }
+/* desktop: Botim above WhatsApp at the right edge, clear of the compass */
+.reach-float { position: fixed; right: 26px; bottom: 156px; z-index: 44; display: grid; gap: 12px; }
+.reach-float a { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: #fff; cursor: pointer; box-shadow: 0 12px 26px -12px rgba(3, 37, 54, .7); transition: transform .25s var(--ease), box-shadow .25s ease; }
+.reach-float a:hover { transform: translateY(-2px) scale(1.04); }
+.reach-float .rf-bt { background: #011fe5; }
+.reach-float .rf-bt svg { width: 34px; height: 34px; }
+.reach-float .rf-wa { background: #1f9a4f; }
+.reach-float .rf-wa svg { width: 26px; height: 26px; }
+body:has(.ai-panel.on) .reach-float, .menu-open .reach-float { opacity: 0; visibility: hidden; }
+@media (max-width: 767px) { .reach-float { display: none; } }
+/* the Botim card: copy the message, save or copy our number */
+.bt-wrap { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 16px; background: rgba(3, 37, 54, .55); opacity: 0; transition: opacity .25s ease; }
+.bt-wrap.on { opacity: 1; }
+.bt-card { position: relative; box-sizing: border-box; width: min(420px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 26px 24px 22px; border-radius: 22px; background: #fff; color: var(--ocean-950); text-align: left; box-shadow: 0 30px 80px rgba(0, 0, 0, .35); transform: translateY(16px) scale(.97); transition: transform .3s cubic-bezier(.2, .8, .2, 1); font-family: var(--font); }
+.bt-wrap.on .bt-card { transform: none; }
+.bt-ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #011fe5; color: #fff; }
+.bt-ic svg { width: 34px; height: 34px; }
+.bt-card h2 { margin: 14px 0 4px; font-size: 1.35rem; line-height: 1.2; letter-spacing: normal; color: var(--ocean-950); }
+.bt-card p { margin: 0 0 14px; font-size: .95rem; line-height: 1.5; color: var(--ink-soft); }
+.bt-step { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; font-size: .9rem; font-weight: 700; }
+.bt-step b { display: block; font-size: 1.08rem; white-space: nowrap; }
+.bt-copy { flex: none; min-height: 40px; padding: 0 14px; border: 1.5px solid rgba(3, 37, 54, .22); border-radius: 999px; background: #fff; font: inherit; font-size: .86rem; font-weight: 700; color: var(--ocean-950); cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
+.bt-copy:hover { border-color: var(--ocean-950); }
+.bt-msg { max-height: min(270px, 38vh); overflow: auto; margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: var(--sand-100); font-size: .86rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bt-go { display: flex; align-items: center; justify-content: center; min-height: 50px; border-radius: 12px; background: #011fe5; color: #fff; font-weight: 700; text-decoration: none; }
+.bt-go:hover { background: #0118b4; color: #fff; }
+.bt-x { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; font-size: 24px; line-height: 1; color: var(--ink-soft); cursor: pointer; }
+.bt-x:hover { background: var(--sand-100); }
+.bt-card :focus-visible { outline: 3px solid var(--ocean-700); outline-offset: 2px; }
+@media (max-width: 359px) { .bt-card { padding: 20px 18px 18px; } .bt-step { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { .bt-wrap, .bt-card { transition: none; } }
+
+/* phones: the new questions two to a row where they fit, so the form stays as short as it can */
+@media (max-width: 640px) {
+  .desk-req { margin: -.35rem 0 .45rem; font-size: .7rem; }
+  .desk-fields > .fl-phone { grid-column: 1 / -1; }
+  .desk-req { display: none; }
+  .reach-group { margin: 0 0 .45rem; }
+  .opts-reach .opt span { padding-block: .45rem; font-size: .74rem; }
+  .fl-sel select { background-position: right 0 bottom .45rem; background-size: 14px 14px; padding-right: 1.2rem; }
+  .tl-when { font-size: .62rem; }
+  .legal-safe svg { width: 12px; height: 12px; }
+}
+/* short phones (iPhone SE): the photo strip over the form makes way for the questions */
+@media (max-width: 640px) and (max-height: 700px) { .desk .desk-media { display: none; } }

@@ -98,9 +98,13 @@ const KNOWN_FIELDS = new Set(['name', 'email', 'phone', 'phone_number',
   'access_key', 'subject']);
 const MAX_EXTRA_FIELDS = 12;
 // Extra fields that need more room or a friendlier label in the email. The Mauritius page sends its
-// institution shortlist (up to 20 names, "; "-separated) as `shortlist`.
+// institution shortlist (up to 20 names, "; "-separated) as `shortlist`, and the form's questions (31 Dec 2026)
+// under their own names; these labels are what the email shows.
 const EXTRA_LIMITS = { shortlist: 1500 };
-const EXTRA_LABELS = { shortlist: 'Shortlisted Institutions' };
+const EXTRA_LABELS = {
+  shortlist: 'Shortlisted Institutions', course: 'Course', study_level: 'Study Level', intake: 'Start Date',
+  reach: 'Preferred Contact', state: 'Lives In',
+};
 
 /** Collapse whitespace and strip CR/LF.
  *
